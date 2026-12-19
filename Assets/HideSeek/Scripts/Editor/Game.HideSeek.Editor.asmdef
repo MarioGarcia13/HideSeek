@@ -1,0 +1,27 @@
+{
+    "name": "Game.HideSeek.Editor",
+    "rootNamespace": "Game.HideSeek.EditorTools",
+    "references": [
+        "Game.HideSeek.Core",
+        "Game.HideSeek",
+        "Game.HideSeek.UI",
+        "Game.HideSeek.DebugTools",
+        "Game.HideSeek.Net",
+        "Game.Player",
+        "Unity.AI.Navigation",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

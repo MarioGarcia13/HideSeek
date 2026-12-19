@@ -1,0 +1,19 @@
+{
+    "name": "Game.HideSeek",
+    "rootNamespace": "Game.HideSeek",
+    "references": [
+        "Game.HideSeek.Core",
+        "Game.Player",
+        "Unity.InputSystem",
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

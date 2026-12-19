@@ -1,0 +1,10 @@
+{
+    "hideDurationSeconds": 300,
+    "seekDurationSeconds": 300,
+    "rouletteDurationSeconds": 4.5,
+    "seekerMaxHealth": 9999,
+    "hiderMaxHealth": 100,
+    "roundEndDelaySeconds": 5,
+    "catchRangeMeters": 2.5,
+    "randomSeed": 0
+}

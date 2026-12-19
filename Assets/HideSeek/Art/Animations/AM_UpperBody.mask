@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AM_UpperBody
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: Rig
+    m_Weight: 0
+  - m_Path: Rig/Hips
+    m_Weight: 0
+  - m_Path: Rig/Hips/Spine
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Neck
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Neck/Head
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.L
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.L/UpperArm.L
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.L/UpperArm.L/LowerArm.L
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.L/UpperArm.L/LowerArm.L/Hand.L
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.R
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.R/UpperArm.R
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.R/UpperArm.R/LowerArm.R
+    m_Weight: 1
+  - m_Path: Rig/Hips/Spine/Chest/Shoulder.R/UpperArm.R/LowerArm.R/Hand.R
+    m_Weight: 1
+  - m_Path: Rig/Hips/UpperLeg.L
+    m_Weight: 0
+  - m_Path: Rig/Hips/UpperLeg.L/LowerLeg.L
+    m_Weight: 0
+  - m_Path: Rig/Hips/UpperLeg.L/LowerLeg.L/Foot.L
+    m_Weight: 0
+  - m_Path: Rig/Hips/UpperLeg.R
+    m_Weight: 0
+  - m_Path: Rig/Hips/UpperLeg.R/LowerLeg.R
+    m_Weight: 0
+  - m_Path: Rig/Hips/UpperLeg.R/LowerLeg.R/Foot.R
+    m_Weight: 0

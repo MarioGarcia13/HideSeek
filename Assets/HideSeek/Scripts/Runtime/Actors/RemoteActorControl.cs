@@ -1,0 +1,34 @@
+using System;
+using UnityEngine;
+
+namespace Game.HideSeek
+{
+    /// <summary>
+    /// Body of a player on another machine. That machine does the freezing and walking; this one hides the body when
+    /// caught and passes teleports on.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(RemotePose))]
+    public sealed class RemoteActorControl : MonoBehaviour, IActorControl
+    {
+        [SerializeField] private Collider[] _colliders = new Collider[0];
+        [SerializeField] private Renderer[] _renderers = new Renderer[0];
+
+        /// <summary>(feet position, yaw) The host moved this player; their machine must be told.</summary>
+        public event Action<Vector3, float> Teleported;
+
+        public void SetControlEnabled(bool enabled) { }
+
+        public void SetCaught(bool caught)
+        {
+            for (int i = 0; i < _colliders.Length; i++) _colliders[i].enabled = !caught;
+            for (int i = 0; i < _renderers.Length; i++) _renderers[i].enabled = !caught;
+        }
+
+        public void TeleportTo(Vector3 feetPosition, float yawDegrees)
+        {
+            GetComponent<RemotePose>().Snap(feetPosition, yawDegrees);
+            Teleported?.Invoke(feetPosition, yawDegrees);
+        }
+    }
+}
