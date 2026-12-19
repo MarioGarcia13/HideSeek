@@ -3,6 +3,7 @@
     "rootNamespace": "Game.HideSeek.Tests",
     "references": [
         "Game.HideSeek.Core",
+        "Game.HideSeek.Net",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

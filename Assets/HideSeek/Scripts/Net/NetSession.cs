@@ -38,6 +38,9 @@ namespace Game.HideSeek.Net
         private ClientReplicator _client;
         private string _leaveReason;
         private bool _reloadAfterLeaving;
+        private string _redirectMap;
+        private GameLaunch.Mode _joinMode;
+        private string _joinTarget, _joinName;
 
         public SessionState State { get; private set; } = SessionState.Offline;
         /// <summary>Set while hosting online.</summary>
@@ -99,6 +102,7 @@ namespace Game.HideSeek.Net
                 JoinAllocation allocation = await RelayService.Instance.JoinAllocationAsync(joinCode);
                 if (!StillConnecting()) return;
                 CreateNetworkManager(playerName).SetRelayServerData(allocation.ToRelayServerData("dtls"));
+                RememberJoin(GameLaunch.Mode.JoinOnline, joinCode, playerName);
                 StartJoining();
             }
             catch (Exception e) { Fail(Explain(e)); }
@@ -121,6 +125,7 @@ namespace Game.HideSeek.Net
             }
             if (!Begin("Connecting to " + address + "...")) return;
             CreateNetworkManager(playerName).SetConnectionData(address, port);
+            RememberJoin(GameLaunch.Mode.JoinDirect, address, playerName);
             StartJoining();
         }
 
@@ -168,7 +173,7 @@ namespace Game.HideSeek.Net
                 NetworkTransport = transport,
                 ConnectionApproval = true,
                 EnableSceneManagement = false,
-                ConnectionData = NetProtocol.PackJoin(playerName),
+                ConnectionData = NetProtocol.PackJoin(playerName, gameObject.scene.name),
             };
             _net.RunInBackground = true;
             go.SetActive(true);
@@ -213,9 +218,13 @@ namespace Game.HideSeek.Net
             {
                 response.Approved = true;
             }
-            else if (!NetProtocol.TryUnpackJoin(request.Payload, out string playerName))
+            else if (!NetProtocol.TryUnpackJoin(request.Payload, out string playerName, out string map))
             {
                 response.Reason = "Your game version is different from the host's. Get the host's latest build.";
+            }
+            else if (map != gameObject.scene.name)
+            {
+                response.Reason = NetProtocol.WrongMapPrefix + gameObject.scene.name;   // the friend switches maps and tries again
             }
             else if (_net.ConnectedClientsIds.Count >= NetProtocol.MaxPlayers)
             {
@@ -244,9 +253,27 @@ namespace Game.HideSeek.Net
             Changed?.Invoke();
         }
 
+        private void RememberJoin(GameLaunch.Mode mode, string target, string playerName)
+        {
+            _joinMode = mode;
+            _joinTarget = target;
+            _joinName = playerName;
+        }
+
         private void OnJoinedClientDisconnected(ulong clientId)
         {
             string reason = _net != null ? _net.DisconnectReason : null;
+            if (reason != null && reason.StartsWith(NetProtocol.WrongMapPrefix))
+            {
+                string map = reason.Substring(NetProtocol.WrongMapPrefix.Length);
+                if (Application.CanStreamedLevelBeLoaded(map) && map != gameObject.scene.name)
+                {
+                    _redirectMap = map;
+                    Leave("The host is on another map. Switching...");
+                    return;
+                }
+                reason = "The host is playing a map this copy doesn't have. Get the host's latest build.";
+            }
             if (string.IsNullOrEmpty(reason))
                 reason = State == SessionState.Joined ? "Lost the connection to the host." : "Could not reach the host.";
             Leave(reason);
@@ -306,6 +333,11 @@ namespace Game.HideSeek.Net
             JoinCode = null;
             State = SessionState.Offline;
             _director.IsReplica = false;
+            if (_redirectMap != null)
+            {
+                GameLaunch.Start(_joinMode, _redirectMap, _joinName, _joinTarget);
+                return;
+            }
             if (_reloadAfterLeaving)
             {
                 s_notice = _leaveReason;

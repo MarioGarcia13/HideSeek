@@ -19,6 +19,8 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 
 `Sounds/` holds the uncut Mirelo recordings (take 2 replaces some of take 1). `Scripts/sounds.py` cuts and levels them. `Scripts/feel_sounds.py` synthesises the six game-feel sounds (heartbeat, catch hit, denied, breath, cloth, hurt) straight into the Audio folder. The finished files are in `Assets/HideSeek/Audio`, which has its own README.
 
+`Scripts/ui_art.py` draws the main menu's cartoon UI pieces (button, panel, shadow, jagged divider, stripes, floor shadow) into `Assets/HideSeek/UI/Art`. Run it again after changing a shape, then use Tools > Hide and Seek > Build Main Menu. The map pictures in `Assets/HideSeek/UI/MapPreviews` are photographed from each map by that same menu item.
+
 ## Names
 
 `Prefix_Name_Variant`, with no spaces. Use the same name in every folder.
@@ -31,6 +33,8 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 | `ANM_` | Animations | `ANM_Characters.blend` |
 | `PF_` | Prefabs | `PF_Character.prefab` |
 | `T_` | Textures | `T_Crate_Large_BaseColor.png` |
+| `UI_` | Menu pieces | `UI_Button.png` |
+| `MAP_` | Map pictures for the menu | `MAP_MedicalPlaza.png` |
 | `M_` | Materials | `M_Wood.mat` |
 
 ## Rules

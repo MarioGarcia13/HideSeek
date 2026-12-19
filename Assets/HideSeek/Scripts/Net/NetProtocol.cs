@@ -17,7 +17,7 @@ namespace Game.HideSeek.Net
     /// </summary>
     internal static class NetProtocol
     {
-        public const byte Version = 3;
+        public const byte Version = 4;
         public const int MaxPlayers = 4;
         public const int MaxNameLength = 16;
         public const float PoseInterval = 1f / 30f;
@@ -39,20 +39,32 @@ namespace Game.HideSeek.Net
 
         // ------------------------------------------------------------ connection request
 
-        public static byte[] PackJoin(string playerName)
+        /// <summary>Starts a refusal that tells a friend on the wrong map which map to load instead.</summary>
+        public const string WrongMapPrefix = "map:";
+
+        // Version, the map the friend has loaded, then the name: [version][map length][map][name]
+        public static byte[] PackJoin(string playerName, string map)
         {
             byte[] name = Encoding.UTF8.GetBytes(playerName);
-            var data = new byte[name.Length + 1];
+            byte[] scene = Encoding.UTF8.GetBytes(map ?? string.Empty);
+            if (scene.Length > 255) scene = new byte[0];
+            var data = new byte[2 + scene.Length + name.Length];
             data[0] = Version;
-            Buffer.BlockCopy(name, 0, data, 1, name.Length);
+            data[1] = (byte)scene.Length;
+            Buffer.BlockCopy(scene, 0, data, 2, scene.Length);
+            Buffer.BlockCopy(name, 0, data, 2 + scene.Length, name.Length);
             return data;
         }
 
-        public static bool TryUnpackJoin(byte[] data, out string playerName)
+        public static bool TryUnpackJoin(byte[] data, out string playerName, out string map)
         {
-            playerName = null;
-            if (data == null || data.Length == 0 || data.Length > 1 + MaxNameLength * 4 || data[0] != Version) return false;
-            playerName = CleanName(Encoding.UTF8.GetString(data, 1, data.Length - 1), "Friend");
+            playerName = map = null;
+            if (data == null || data.Length < 2 || data[0] != Version) return false;
+            int mapLength = data[1];
+            int nameLength = data.Length - 2 - mapLength;
+            if (nameLength < 0 || nameLength > MaxNameLength * 4) return false;
+            map = Encoding.UTF8.GetString(data, 2, mapLength);
+            playerName = CleanName(Encoding.UTF8.GetString(data, 2 + mapLength, nameLength), "Friend");
             return true;
         }
 

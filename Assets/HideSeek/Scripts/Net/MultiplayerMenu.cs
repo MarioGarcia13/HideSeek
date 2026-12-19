@@ -15,7 +15,7 @@ namespace Game.HideSeek.Net
     /// </summary>
     public sealed class MultiplayerMenu : MonoBehaviour
     {
-        private const string NameKey = "hideseek.playerName";
+        private const string NameKey = GameLaunch.NameKey;
 
         [SerializeField] private NetSession _session;
         [SerializeField] private InputGate _gate;
@@ -97,6 +97,9 @@ namespace Game.HideSeek.Net
         public void ClickJoinDirect() => _session.JoinDirect(_addressInput.text, ReadName("Friend"));
         public void ClickPlay() => SetOpen(false);
         public void ClickLeave() => _session.Leave();
+
+        /// <summary>Leaves any game (friends are disconnected) and goes back to the main menu.</summary>
+        public void ClickMainMenu() => GameLaunch.BackToMenu();
 
         public void ClickCopy()
         {

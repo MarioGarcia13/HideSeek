@@ -5,7 +5,8 @@
         "Game.HideSeek.Core",
         "Game.HideSeek",
         "Unity.TextMeshPro",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

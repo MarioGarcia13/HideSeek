@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/HideSeek/Scenes/HideSeek_MainMenu.unity
+    guid: aad508a898ccdaa4c8ffd9d192f5161e
+  - enabled: 1
     path: Assets/HideSeek/Scenes/HideSeek_MedicalPlaza.unity
     guid: ded932115d26ae44097ef9c471fda9d6
   - enabled: 1

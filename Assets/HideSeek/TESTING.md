@@ -168,3 +168,18 @@ Scripted Play-mode runs in the Medical Plaza checked 31 conditions and all passe
 Not checked by ear or eye in real play: how strong each effect feels. Tune in `Feedback/FeedbackProfile`.
 
 - [ ] Play a round as a hider and as the Seeker and say what feels too strong or too weak.
+
+## Main menu run (2026-12-19)
+
+The game now starts on `HideSeek_MainMenu` (first in the build list). Checked in play mode and in a build:
+
+- All five screens draw correctly: home with the Seeker and Hider, Pick a map (2 cards with pictures), Multiplayer, Settings, Customize (coming soon). No console errors.
+- Solo > Medical Plaza: the map loads, the F2 menu stays closed, bots are on and the round starts (Hiding phase).
+- F2 > Main menu: back to the menu with the mouse pointer free.
+- Multiplayer > Host on my network > Testing Grounds: the map loads and the game is hosting.
+- Friend on the wrong map: a built copy hosted Testing Grounds; the editor joined by IP with Medical Plaza loaded. The host refused with the map name, the friend switched to Testing Grounds and joined again by itself. The host listed the friend.
+- Edit-mode tests: 28/28 (3 new ones for the join message).
+- Not tested: Host online / Join with code (needs Unity's online services; same code path as by IP), hover feel by a human.
+
+To change the maps in the list: `Assets/HideSeek/UI/MapCatalog.asset`. To remake the menu: Tools > Hide and Seek > Build Main Menu. To add the Main menu button to a map: open it, then Tools > Hide and Seek > Add Main Menu Link To Open Scene.
+
