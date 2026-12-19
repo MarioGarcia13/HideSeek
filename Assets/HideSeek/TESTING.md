@@ -183,3 +183,26 @@ The game now starts on `HideSeek_MainMenu` (first in the build list). Checked in
 
 To change the maps in the list: `Assets/HideSeek/UI/MapCatalog.asset`. To remake the menu: Tools > Hide and Seek > Build Main Menu. To add the Main menu button to a map: open it, then Tools > Hide and Seek > Add Main Menu Link To Open Scene.
 
+## Breakable windows run (2026-12-19)
+
+Medical Plaza only (the arena has no windows). All 46 window panes can be smashed with left click by Hiders and the Seeker (not while caught, and not by the Seeker while blind). Openings are now 0.6 m to 2.65 m high, so a player who jumps while holding forward lands on the sill and goes through. Glass is mended at every new round.
+
+Play mode, scripted with real key presses:
+- Hider swing breaks a pane; glass sound plays; 220 shards fly.
+- Hider climbs out through the broken window (jump + forward) and back in.
+- A whole pane still stops the same jump.
+- Blind Seeker can't break glass. Seeker swinging at a Hider behind glass breaks the glass and does not catch; the next swing catches through the hole. The Seeker climbs through to chase.
+- New round mends all glass.
+- Every one of the 46 windows has room for a standing player on the sill and on both sides (Tools: CheckWindowClearance). Four pieces of furniture were slid 0.4 to 0.75 m along their wall to make room.
+
+Two copies (editor host + built friend), by IP:
+- Both list the same 46 panes in the same order.
+- Friend's break shows on the host. A break from too far away is refused by the host and undone on the friend.
+- Host's break shows on the friend, with shards.
+- New round mends glass on both. A friend joining later sees panes that were already broken.
+
+Edit-mode tests 28/28. Build starts with no errors.
+
+Not tested: how the jump-through feels to a person; bots don't use windows (they walk the doors as before).
+
+To redo on a map: open it, Tools > Hide and Seek > Make Windows Breakable In Open Scene (safe to run again).

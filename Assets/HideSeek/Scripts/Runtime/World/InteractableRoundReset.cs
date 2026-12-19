@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.HideSeek
 {
-    /// <summary>Closes every door and trapdoor when a new Seeker is picked and on match reset, so each round starts fair.</summary>
+    /// <summary>Closes every door and trapdoor and mends every window when a new Seeker is picked and on match reset, so each round starts fair.</summary>
     public sealed class InteractableRoundReset : MonoBehaviour
     {
         [SerializeField] private MatchEventChannel _channel;
@@ -28,6 +28,7 @@ namespace Game.HideSeek
         {
             var all = HingedInteractable.All;
             for (int i = 0; i < all.Count; i++) all[i].ResetClosed();
+            BreakableGlass.RestoreAll();
         }
     }
 }

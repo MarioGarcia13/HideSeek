@@ -15,6 +15,9 @@ namespace Game.HideSeek
         // feel (made in ArtSource/Scripts/feel_sounds.py)
         Heartbeat = 10, CatchHit = 11, Denied = 12, Breath = 13, Cloth = 14, Hurt = 15,
 
+        // windows (made in ArtSource/Scripts/glass_sounds.py)
+        GlassBreak = 16,
+
         // doors
         DoorOpen = 20, DoorClose = 21, GateOpen = 22, GateClose = 23,
         HatchOpen = 24, HatchClose = 25, PottyOpen = 26, PottyClose = 27,

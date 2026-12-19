@@ -336,3 +336,12 @@ MonoBehaviour:
     PitchVariation: 0.05
     Range: 0
     BlockedByWalls: 0
+  - Name: GlassBreak
+    Id: 16
+    Clips:
+    - {fileID: 8300000, guid: a346f195fec11a348bbf9b5abde34c87, type: 3}
+    - {fileID: 8300000, guid: 1d0de065932acca4bac739ef4120a7a0, type: 3}
+    Volume: 1
+    PitchVariation: 0.08
+    Range: 40
+    BlockedByWalls: 1

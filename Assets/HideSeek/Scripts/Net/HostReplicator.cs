@@ -35,6 +35,8 @@ namespace Game.HideSeek.Net
         private readonly List<Peer> _peers = new List<Peer>();
         private readonly List<HingedInteractable> _doors;
         private readonly List<Action> _doorUnsubscribe = new List<Action>();
+        private readonly List<BreakableGlass> _glass;
+        private bool _glassDirty;
         private readonly MatchSnapshot _snapshot = new MatchSnapshot();
         private float _poseTimer;
         private float _stateTimer;
@@ -72,7 +74,12 @@ namespace Game.HideSeek.Net
                 door.StateChanged += changed;
                 _doorUnsubscribe.Add(() => door.StateChanged -= changed);
             }
+
+            _glass = BreakableGlass.Sorted();
+            BreakableGlass.Changed += OnGlassChanged;
         }
+
+        private void OnGlassChanged(BreakableGlass glass) => _glassDirty = true;
 
         public void Dispose()
         {
@@ -88,6 +95,7 @@ namespace Game.HideSeek.Net
             _channel.ActorJoined -= OnActorJoined;
             _channel.DamageResolved -= OnDamageResolved;
             foreach (var unsubscribe in _doorUnsubscribe) unsubscribe();
+            BreakableGlass.Changed -= OnGlassChanged;
             foreach (var peer in _peers) peer.Control.Teleported -= peer.OnTeleported;
             _peers.Clear();
         }
@@ -170,6 +178,7 @@ namespace Game.HideSeek.Net
         {
             if (_peers.Count == 0) return;
             FlushTeleports();
+            if (_glassDirty) SendGlass(null);
 
             _stateTimer -= deltaTime;
             if (_stateTimer <= 0f) Broadcast(default);
@@ -188,6 +197,7 @@ namespace Game.HideSeek.Net
             writer.WriteValueSafe(JsonUtility.ToJson(_director.Config), true);
             writer.WriteValueSafe((byte)_doors.Count);
             foreach (var door in _doors) writer.WriteValueSafe(door.TargetAngle);
+            NetProtocol.WriteGlass(writer, _glass);
             _net.CustomMessagingManager.SendNamedMessage(NetProtocol.Welcome, peer.ClientId, writer, NetProtocol.Reliable);
         }
 
@@ -246,6 +256,17 @@ namespace Game.HideSeek.Net
             writer.WriteValueSafe(_doors[index].TargetAngle);
             foreach (var peer in _peers)
                 _net.CustomMessagingManager.SendNamedMessage(NetProtocol.Door, peer.ClientId, writer, NetProtocol.Reliable);
+        }
+
+        /// <summary>Every pane's state in one small message (a bit each). Null sends to everyone.</summary>
+        private void SendGlass(Peer only)
+        {
+            if (only == null) _glassDirty = false;
+            using var writer = NetProtocol.Writer(16 + _glass.Count / 8);
+            NetProtocol.WriteGlass(writer, _glass);
+            foreach (var peer in _peers)
+                if (only == null || peer == only)
+                    _net.CustomMessagingManager.SendNamedMessage(NetProtocol.Glass, peer.ClientId, writer, NetProtocol.Reliable);
         }
 
         // ------------------------------------------------------------ match events -> friends
@@ -336,7 +357,27 @@ namespace Game.HideSeek.Net
                     if ((_doors[index].transform.position - user).sqrMagnitude <= DoorReach * DoorReach)
                         _doors[index].Interact(user);
                     break;
+
+                case ClientRequest.BreakGlass:
+                    reader.ReadValueSafe(out ushort pane);
+                    if (!TryBreakGlass(peer, pane)) SendGlass(peer);     // undo the break their screen showed
+                    break;
             }
+        }
+
+        /// <summary>Their swing hit a pane: allowed for anyone who can move and isn't caught, within reach of it.</summary>
+        private bool TryBreakGlass(Peer peer, int index)
+        {
+            if (index >= _glass.Count) return false;
+            var glass = _glass[index];
+            if (glass.IsBroken) return true;
+            var role = peer.Actor.RoleController;
+            if (!role.ControlEnabled || role.IsCaught) return false;
+            Vector3 eye = peer.Actor.ViewPoint.position;
+            float limit = _director.Config.catchRangeMeters + CatchLagAllowance;
+            if ((glass.Bounds.ClosestPoint(eye) - eye).sqrMagnitude > limit * limit) return false;
+            glass.SetBroken(true, eye);
+            return true;
         }
 
         /// <summary>Their screen decided the click was on target; the host checks role and distance, then asks the rules.</summary>

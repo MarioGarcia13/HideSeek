@@ -69,3 +69,7 @@ That's 64 files for 37 sounds. To replace one, save a new file under the same na
 - A catch is heard where it happens by everyone else; the caught player and the Seeker get their own sounds (see `Feedback/README.md`).
 - The code is in `Scripts/Runtime/Audio/`. `SoundId.cs` has every sound name.
 - **Tools > Hide and Seek > Add Sounds To Open Scene** puts the sound system in a scene that doesn't have it.
+
+## Breaking glass (2026-12-19)
+
+`SFX_GlassBreak_01` and `_02` (SoundId GlassBreak = 16) play where a window pane breaks: heard up to 40 m, muffled by walls. Made from scratch by `ArtSource/Scripts/glass_sounds.py` (no Mirelo credits). Swap in recordings with the same names and run Tools > Hide and Seek > Refresh Sounds.

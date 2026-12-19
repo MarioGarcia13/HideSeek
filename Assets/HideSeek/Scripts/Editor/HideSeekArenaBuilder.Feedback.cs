@@ -92,6 +92,7 @@ namespace Game.HideSeek.EditorTools
             Set(effects, "_burst", MakeBurst(root.transform));
 
             BuildFeedbackOverlay(profile, channel, spectator);
+            if (FindWindowPanes().Count > 0) AddGlassShards();      // lives under the Feedback object just made
         }
 
         private static T Ensure<T>(GameObject go) where T : Component

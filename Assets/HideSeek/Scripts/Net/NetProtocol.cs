@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Game.HideSeek.Net
 {
     /// <summary>What a connected player asks the host to do.</summary>
-    internal enum ClientRequest : byte { Catch, FallDamage, UseDoor }
+    internal enum ClientRequest : byte { Catch, FallDamage, UseDoor, BreakGlass }
 
     /// <summary>
     /// Message names and byte layouts shared by host and client. Raise <see cref="Version"/> whenever a layout changes,
@@ -17,7 +17,7 @@ namespace Game.HideSeek.Net
     /// </summary>
     internal static class NetProtocol
     {
-        public const byte Version = 4;
+        public const byte Version = 5;
         public const int MaxPlayers = 4;
         public const int MaxNameLength = 16;
         public const float PoseInterval = 1f / 30f;
@@ -27,6 +27,7 @@ namespace Game.HideSeek.Net
         public const string State = "hs.state";         // host -> client: snapshot + one event
         public const string Teleport = "hs.teleport";   // host -> client: go here
         public const string Door = "hs.door";           // host -> client: door angle
+        public const string Glass = "hs.glass";         // host -> client: which window panes are broken
         public const string Poses = "hs.poses";         // host -> client: where everyone is
         public const string MyPose = "hs.mypose";       // client -> host: where I am
         public const string Request = "hs.request";     // client -> host: ClientRequest
@@ -36,6 +37,36 @@ namespace Game.HideSeek.Net
         public const NetworkDelivery Fast = NetworkDelivery.UnreliableSequenced;
 
         public static FastBufferWriter Writer(int size = 1200) => new FastBufferWriter(size, Allocator.Temp);
+
+        // ------------------------------------------------------------ window panes: [count ushort][one bit per pane]
+
+        public static void WriteGlass(FastBufferWriter writer, List<BreakableGlass> panes)
+        {
+            writer.WriteValueSafe((ushort)panes.Count);
+            for (int i = 0; i < panes.Count; i += 8)
+            {
+                byte bits = 0;
+                for (int b = 0; b < 8 && i + b < panes.Count; b++)
+                    if (panes[i + b].IsBroken) bits |= (byte)(1 << b);
+                writer.WriteValueSafe(bits);
+            }
+        }
+
+        /// <summary>Breaks and mends the panes to match. Panes beyond what this PC has are skipped.</summary>
+        public static void ReadGlass(FastBufferReader reader, List<BreakableGlass> panes, bool effects)
+        {
+            reader.ReadValueSafe(out ushort count);
+            for (int i = 0; i < count; i += 8)
+            {
+                reader.ReadValueSafe(out byte bits);
+                for (int b = 0; b < 8 && i + b < count; b++)
+                {
+                    if (i + b >= panes.Count) continue;
+                    var pane = panes[i + b];
+                    pane.SetBroken((bits & (1 << b)) != 0, pane.Bounds.center - Vector3.up, effects);
+                }
+            }
+        }
 
         // ------------------------------------------------------------ connection request
 

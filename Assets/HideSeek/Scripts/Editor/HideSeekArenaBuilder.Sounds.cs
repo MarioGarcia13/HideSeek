@@ -37,6 +37,7 @@ namespace Game.HideSeek.EditorTools
                 [SoundId.Breath] = (0.7f, 0.05f, 0f, false),
                 [SoundId.Cloth] = (0.45f, 0.1f, 8f, true),
                 [SoundId.Hurt] = (0.9f, 0.05f, 0f, false),
+                [SoundId.GlassBreak] = (1f, 0.08f, 40f, true),
                 [SoundId.DoorOpen] = (0.8f, 0.04f, 26f, true),
                 [SoundId.DoorClose] = (0.9f, 0.04f, 28f, true),
                 [SoundId.GateOpen] = (0.9f, 0.03f, 32f, true),

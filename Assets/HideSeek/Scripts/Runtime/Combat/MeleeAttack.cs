@@ -5,8 +5,9 @@ using UnityEngine;
 namespace Game.HideSeek
 {
     /// <summary>
-    /// Click-to-catch. Usable only by the Seeker with controls enabled. The actor under the crosshair, within
+    /// Click-to-catch, and smashing windows. Only the Seeker can catch: the actor under the crosshair, within
     /// <see cref="Range"/> and not behind a wall, gets a Melee hit; the match rules turn that into a catch.
+    /// Anyone who can move and isn't caught can swing at a window pane (<see cref="BreakableGlass"/>) to break it.
     /// Humans trigger it with left click through <see cref="InputGate.AttackPressed"/>; bots call <see cref="TryAttack"/>.
     /// </summary>
     public sealed class MeleeAttack : MonoBehaviour
@@ -41,6 +42,8 @@ namespace Game.HideSeek
         public event Action<HideSeekActor> Hit;
         /// <summary>The Seeker tried to swing but may not yet (cooldown, or still blind). Only for feedback.</summary>
         public event Action Declined;
+        /// <summary>This swing broke a window pane.</summary>
+        public event Action<BreakableGlass> BrokeGlass;
 
         private void Awake()
         {
@@ -63,7 +66,9 @@ namespace Game.HideSeek
 
         public bool TryAttack()
         {
-            if (!_role.CanAttack || Time.time < _nextAllowedTime)
+            bool canCatch = _role.CanAttack;
+            bool canSwing = canCatch || (_role.ControlEnabled && !_role.IsCaught && _role.Role != Role.Seeker);
+            if (!canSwing || Time.time < _nextAllowedTime)
             {
                 if (_role.Role == Role.Seeker && !_role.IsCaught) Declined?.Invoke();
                 return false;
@@ -71,9 +76,28 @@ namespace Game.HideSeek
             _nextAllowedTime = Time.time + _cooldown;
             Swung?.Invoke();
 
-            // Exact aim wins; the tolerance only helps when the crosshair is just off the body.
             Vector3 origin = _aim.position;
             Vector3 direction = _aim.forward;
+            if (!canCatch || !TryCatch(origin, direction)) return TryBreakGlass(origin, direction);
+            return true;
+        }
+
+        /// <summary>The first thing the swing meets, if it is a whole window pane in reach, breaks.</summary>
+        private bool TryBreakGlass(Vector3 origin, Vector3 direction)
+        {
+            int mask = _obstructionMask.value != 0 ? _obstructionMask.value : Physics.DefaultRaycastLayers;
+            if (!Physics.Raycast(origin, direction, out RaycastHit hit, _range, mask, QueryTriggerInteraction.Ignore)
+                && !Physics.SphereCast(origin, _aimTolerance, direction, out hit, _range, mask, QueryTriggerInteraction.Ignore)) return false;
+            var glass = hit.collider.GetComponent<BreakableGlass>();
+            if (glass == null || glass.IsBroken) return false;
+            glass.Hit(origin);
+            BrokeGlass?.Invoke(glass);
+            return true;
+        }
+
+        private bool TryCatch(Vector3 origin, Vector3 direction)
+        {
+            // Exact aim wins; the tolerance only helps when the crosshair is just off the body.
             int count = Physics.RaycastNonAlloc(origin, direction, _hits, _range, _targetMask, QueryTriggerInteraction.Ignore);
             HideSeekActor best = NearestReachable(origin, count);
             if (best == null && _aimTolerance > 0f)

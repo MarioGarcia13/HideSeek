@@ -23,7 +23,7 @@ namespace Game.HideSeek.EditorTools
         private static Hole DoorAt(float at) => new Hole { Kind = Opening.Door, At = at, Width = 1.2f, Top = DoorHeight };
         private static Hole GlassDoorsAt(float at) => new Hole { Kind = Opening.GlassDouble, At = at, Width = 2.4f, Top = DoorHeight };
         private static Hole GateAt(float at) => new Hole { Kind = Opening.Gate, At = at, Width = 2.4f, Top = DoorHeight };
-        private static Hole WindowAt(float at, float width) => new Hole { Kind = Opening.Window, At = at, Width = width, Bottom = 0.9f, Top = 2.4f };
+        private static Hole WindowAt(float at, float width) => new Hole { Kind = Opening.Window, At = at, Width = width, Bottom = WindowSill, Top = WindowTop };
         private static Hole GapAt(float at, float width) => new Hole { Kind = Opening.Gap, At = at, Width = width, Top = 2.75f };
 
         private static Dictionary<string, Mesh> s_props;
@@ -87,6 +87,7 @@ namespace Game.HideSeek.EditorTools
                         var size = new Vector3(hole.Width, hole.Top - hole.Bottom, 0.04f);
                         var pane = Box(parent, name + "_Glass", At(hole.At) + Vector3.up * (hole.Bottom + hole.Top) * 0.5f, size, alongZ ? 90f : 0f, s_glass);
                         pane.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+                        MakeBreakable(pane);
                         break;
                 }
             }

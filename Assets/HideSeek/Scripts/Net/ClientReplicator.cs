@@ -16,6 +16,7 @@ namespace Game.HideSeek.Net
         private readonly MatchDirector _director;
         private readonly HideSeekActor[] _bodyPool;
         private readonly List<HingedInteractable> _doors;
+        private readonly List<BreakableGlass> _glass;
         private readonly MatchSnapshot _snapshot = new MatchSnapshot();
         private ReplicatedMatch _match;
         private int _sceneActorCount;
@@ -31,18 +32,21 @@ namespace Game.HideSeek.Net
             _director = director;
             _bodyPool = bodyPool;
             _doors = NetProtocol.SortedDoors();
+            _glass = BreakableGlass.Sorted();
 
             var messages = _net.CustomMessagingManager;
             messages.RegisterNamedMessageHandler(NetProtocol.Welcome, OnWelcome);
             messages.RegisterNamedMessageHandler(NetProtocol.State, OnState);
             messages.RegisterNamedMessageHandler(NetProtocol.Teleport, OnTeleport);
             messages.RegisterNamedMessageHandler(NetProtocol.Door, OnDoor);
+            messages.RegisterNamedMessageHandler(NetProtocol.Glass, OnGlass);
             messages.RegisterNamedMessageHandler(NetProtocol.Poses, OnPoses);
         }
 
         public void Dispose()
         {
             HingedInteractable.RemoteRequest = null;
+            BreakableGlass.RemoteRequest = null;
             _match?.Dispose();
         }
 
@@ -89,6 +93,7 @@ namespace Game.HideSeek.Net
             _match.CatchRequested += OnCatchRequested;
             _match.FallReported += OnFallReported;
             HingedInteractable.RemoteRequest = OnDoorRequested;
+            BreakableGlass.RemoteRequest = OnGlassRequested;
 
             reader.ReadValueSafe(out byte doorCount);
             for (int i = 0; i < doorCount; i++)
@@ -96,6 +101,7 @@ namespace Game.HideSeek.Net
                 reader.ReadValueSafe(out float angle);
                 if (i < _doors.Count) _doors[i].SetReplicatedAngle(angle);
             }
+            NetProtocol.ReadGlass(reader, _glass, effects: false);     // already broken before we came: no shards
         }
 
         /// <summary>Scene actors have ids 1..N in the same order everywhere; 1 is the host. Friends come after them.</summary>
@@ -142,6 +148,11 @@ namespace Game.HideSeek.Net
             if (_match != null && index < _doors.Count) _doors[index].SetReplicatedAngle(angle);
         }
 
+        private void OnGlass(ulong sender, FastBufferReader reader)
+        {
+            if (_match != null) NetProtocol.ReadGlass(reader, _glass, effects: true);
+        }
+
         private void OnPoses(ulong sender, FastBufferReader reader)
         {
             if (_match == null) return;
@@ -181,6 +192,16 @@ namespace Game.HideSeek.Net
             using var writer = NetProtocol.Writer(16);
             writer.WriteValueSafe((byte)ClientRequest.UseDoor);
             writer.WriteValueSafe((byte)index);
+            SendRequest(writer);
+        }
+
+        private void OnGlassRequested(BreakableGlass glass)
+        {
+            int index = _glass.IndexOf(glass);
+            if (index < 0) return;
+            using var writer = NetProtocol.Writer(16);
+            writer.WriteValueSafe((byte)ClientRequest.BreakGlass);
+            writer.WriteValueSafe((ushort)index);
             SendRequest(writer);
         }
 
