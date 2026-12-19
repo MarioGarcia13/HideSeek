@@ -123,6 +123,7 @@ namespace Game.HideSeek.EditorTools
 
             BuildMultiplayer(director, human.CursorLock);
             AddSounds(spectator, human.Actor);
+            AddFeedback(spectator, human.Actor);
 
             VerifyReferences(director, human);
         }

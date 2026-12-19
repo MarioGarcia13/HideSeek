@@ -56,7 +56,9 @@ namespace Game.HideSeek
         {
             _caught = caught;
             for (int i = 0; i < _colliders.Length; i++) _colliders[i].enabled = !caught;
-            for (int i = 0; i < _renderers.Length; i++) _renderers[i].enabled = !caught;
+            CancelInvoke(nameof(HideBody));
+            if (!caught || FeedbackEffects.CaughtHideDelay <= 0f) ShowBody(!caught);
+            else Invoke(nameof(HideBody), FeedbackEffects.CaughtHideDelay);
             RefreshAgent();
         }
 
@@ -91,6 +93,14 @@ namespace Game.HideSeek
                 _agent.isStopped = !ControlEnabled;
                 if (!ControlEnabled) _agent.ResetPath();
             }
+        }
+
+        // A caught player stays visible for a moment so everyone sees the catch flash.
+        private void HideBody() => ShowBody(false);
+
+        private void ShowBody(bool visible)
+        {
+            for (int i = 0; i < _renderers.Length; i++) _renderers[i].enabled = visible;
         }
     }
 }

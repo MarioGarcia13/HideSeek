@@ -87,7 +87,21 @@ namespace Game.HideSeek
         }
 
         private static void OnTimerAlert(MatchPhase phase, int seconds) => GameAudio.Play(SoundId.TimeAlert);
-        private static void OnHiderCaught(ActorId hider, ActorId seeker, bool first) => GameAudio.Play(SoundId.Caught);
+        // The caught player hears the sting and the Seeker the hit (both from their own feedback); everyone else
+        // hears the catch from where it happened, through walls like any other sound.
+        private void OnHiderCaught(ActorId hider, ActorId seeker, bool first)
+        {
+            var view = _channel.View;
+            if (view != null && (hider == view.LocalActorId || seeker == view.LocalActorId)) return;
+            if (!HideSeekActor.TryGet(hider, out var actor))
+            {
+                GameAudio.Play(SoundId.Caught, 0.6f);
+                return;
+            }
+            Vector3 at = FeedbackEffects.Chest(actor);
+            GameAudio.PlayAt(SoundId.CatchHit, at);
+            GameAudio.PlayAt(SoundId.Caught, at, 0.8f, 2.5f);
+        }
 
         private void OnRoundEnded(RoundResult result)
         {
@@ -112,6 +126,7 @@ namespace Game.HideSeek
                 && Physics.OverlapSphereNonAlloc(_player.transform.position + Vector3.up * 0.9f, 0.05f, _wall, SecretWallMask) > 0;
             if (inside && !_insideWall) GameAudio.Play(SoundId.PhaseWall);
             _insideWall = inside;
+            ScreenFeedback.InsideWall = inside;
         }
 
         private void Fade(int i)
@@ -119,7 +134,7 @@ namespace Game.HideSeek
             AudioSource source = _sources[i];
             if (source == null) return;
             _fades[i] = Mathf.MoveTowards(_fades[i], i == _where ? 1f : 0f, Time.unscaledDeltaTime / _fadeSeconds);
-            source.volume = _fades[i] * _volumes[i] * SoundSettings.MusicGain;
+            source.volume = _fades[i] * _volumes[i] * SoundSettings.MusicGain * GameAudio.WorldGain;
             if (_fades[i] > 0f && !source.isPlaying) source.Play();
             else if (_fades[i] <= 0f && source.isPlaying) source.Pause();
         }

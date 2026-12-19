@@ -45,7 +45,20 @@ Made with Mirelo on 2026-12-16: all 31, for 2,116 credits. The uncut recordings 
 | `AMB_Tunnel` | 1 | 20 s, seamless loop | Concrete tunnel, low rumble, drips |
 | `SFX_Fountain` | 1 | 15 s, seamless loop | Stone garden fountain, splashing water |
 
-That's 56 files for 31 sounds. To replace one, save a new file under the same name and run Refresh Sounds. Door, gate and toilet closing sounds start with a short silence on purpose: the thud comes when the door meets the frame (0.3 s).
+### Game-feel sounds (made 2026-12-19)
+
+| Name | Files | What it is |
+|---|---|---|
+| `SFX_Heartbeat` | 1 | Low lub-dub, played faster as the Seeker gets closer |
+| `SFX_CatchHit` | 2 | Snap and body thud when a catch lands |
+| `SFX_Denied` | 1 | Dull knock: swing not allowed yet, or E with nothing to use |
+| `SFX_Breath` | 1 | Relieved exhale after a close call |
+| `SFX_Cloth` | 2 | Fabric rustle when crouching |
+| `SFX_Hurt` | 1 | Heavy thud for fall damage and being caught |
+
+These six are synthesised, not recorded: `ArtSource/Scripts/feel_sounds.py` makes them (no Mirelo credits used). Replace any with a recording of the same name to upgrade it.
+
+That's 64 files for 37 sounds. To replace one, save a new file under the same name and run Refresh Sounds. Door, gate and toilet closing sounds start with a short silence on purpose: the thud comes when the door meets the frame (0.3 s).
 
 ## Good to know
 
@@ -53,5 +66,6 @@ That's 56 files for 31 sounds. To replace one, save a new file under the same na
 - **Tools > Hide and Seek > Add Volume Sliders To Open Scene** adds them to a scene that doesn't have them.
 - Running is heard up to 20 m away and muffled through walls. Walking (Shift) is quiet and short-ranged. Crouching makes no sound.
 - Only you hear yourself pass a phase wall, so it doesn't give you away.
+- A catch is heard where it happens by everyone else; the caught player and the Seeker get their own sounds (see `Feedback/README.md`).
 - The code is in `Scripts/Runtime/Audio/`. `SoundId.cs` has every sound name.
 - **Tools > Hide and Seek > Add Sounds To Open Scene** puts the sound system in a scene that doesn't have it.

@@ -155,3 +155,16 @@ A scripted Play-mode run checked 12 conditions and all passed, with no console e
 ## Multiplayer run (2026-12-14)
 
 The editor hosted and separate built copies joined, all on one PC, with scripted players. All checks passed with no console errors, both directly and through Unity Relay with a real join code: joining, names, positions, roles, blind Seeker, catches both ways, doors, spectating, round rotation, leaving, rejoining, two friends at once, a crashed friend (removed after 10 s), the host quitting, a wrong code, and the menu buttons. Not covered: two different houses, or a slow connection.
+
+## Game feel run (2026-12-19)
+
+Scripted Play-mode runs in the Medical Plaza checked 31 conditions and all passed, with no console errors, plus the 25 edit-mode tests:
+- Seeker 4 m in view: threat 0.89, heartbeat, vignette, view widens. Same Seeker standing still behind you: nothing (no radar). Breath of relief after.
+- Caught: heavy shake, world ducked to 35% for 0.45 s, red flash and vignette slam, sting in your ears, spectating starts after 0.7 s, "Watching" card with the name.
+- Catching: hitstop, hit tick, sparks, target flash (then cleared), body stays visible 0.3 s, hit sound, no "got you" for the Seeker.
+- Bystanders: sparks, and the catch is heard positionally.
+- Fall damage (Seeker), swing while blind or on cooldown, E on nothing, crouch, inside a secret wall.
+- Screen shake at 0% removes the effects.
+Not checked by ear or eye in real play: how strong each effect feels. Tune in `Feedback/FeedbackProfile`.
+
+- [ ] Play a round as a hider and as the Seeker and say what feels too strong or too weak.

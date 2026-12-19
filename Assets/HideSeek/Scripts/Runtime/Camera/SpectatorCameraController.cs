@@ -20,6 +20,14 @@ namespace Game.HideSeek
         [SerializeField] private float _distance = 4f;
         [SerializeField] private float _degreesPerCount = 0.08f;
         [SerializeField] private LayerMask _cameraCollision = 1;
+        [Tooltip("Optional. Delay before spectating starts, and the glide to a new target.")]
+        [SerializeField] private FeedbackProfile _profile;
+
+        private float _startAt = -1f;
+        private ActorId _startTarget;
+        private float _glide = 1f;
+        private Vector3 _glideFromPosition;
+        private Quaternion _glideFromRotation;
 
         private readonly List<ActorId> _candidates = new List<ActorId>();
         private float _yaw;
@@ -78,7 +86,17 @@ namespace Game.HideSeek
         {
             var view = _channel.View;
             if (view == null) return;
-            if (hider == view.LocalActorId) StartSpectating(seeker);
+            if (hider == view.LocalActorId)
+            {
+                // Stay in your own eyes for a moment, so the catch lands before the view leaves.
+                float delay = _profile != null ? _profile.SpectateDelay : 0f;
+                if (delay <= 0f) StartSpectating(seeker);
+                else
+                {
+                    _startAt = Time.unscaledTime + delay;
+                    _startTarget = seeker;
+                }
+            }
             else if (IsSpectating && hider == Target) Next();
         }
 
@@ -93,7 +111,9 @@ namespace Game.HideSeek
 
         private void StartSpectating(ActorId firstTarget)
         {
+            _startAt = -1f;
             IsSpectating = true;
+            if (_playerCamera != null && _spectatorCamera != null) BeginGlide(_playerCamera.transform);
             if (_playerCamera != null) _playerCamera.enabled = false;
             if (_spectatorCamera != null) _spectatorCamera.enabled = true;
             if (_playerCamera != null) _yaw = _playerCamera.transform.eulerAngles.y;
@@ -103,6 +123,7 @@ namespace Game.HideSeek
 
         private void StopSpectating()
         {
+            _startAt = -1f;
             if (!IsSpectating) return;
             IsSpectating = false;
             if (_spectatorCamera != null) _spectatorCamera.enabled = false;
@@ -146,12 +167,22 @@ namespace Game.HideSeek
         private void SetTarget(ActorId id)
         {
             if (Target == id) return;
+            if (Target.IsValid && id.IsValid && _spectatorCamera != null) BeginGlide(_spectatorCamera.transform);
             Target = id;
             TargetChanged?.Invoke(id);
         }
 
+        private void BeginGlide(Transform from)
+        {
+            if (_profile == null || _profile.SpectateGlide <= 0f) return;
+            _glideFromPosition = from.position;
+            _glideFromRotation = from.rotation;
+            _glide = 0f;
+        }
+
         private void LateUpdate()
         {
+            if (_startAt > 0f && Time.unscaledTime >= _startAt) StartSpectating(_startTarget);
             if (!IsSpectating || _spectatorCamera == null) return;
 
             if (_input != null)
@@ -175,7 +206,15 @@ namespace Game.HideSeek
                 distance = Mathf.Max(0.3f, hit.distance - 0.1f);
 
             Transform cam = _spectatorCamera.transform;
-            cam.SetPositionAndRotation(pivot + back * distance, rotation);
+            Vector3 position = pivot + back * distance;
+            if (_glide < 1f)
+            {
+                _glide = Mathf.Min(1f, _glide + Time.unscaledDeltaTime / _profile.SpectateGlide);
+                float k = _glide * _glide * (3f - 2f * _glide);
+                position = Vector3.Lerp(_glideFromPosition, position, k);
+                rotation = Quaternion.Slerp(_glideFromRotation, rotation, k);
+            }
+            cam.SetPositionAndRotation(position, rotation);
         }
     }
 }

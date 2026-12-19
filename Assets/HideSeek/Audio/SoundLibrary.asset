@@ -100,8 +100,8 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 8048a43703d562a4880f875871565eba, type: 3}
     Volume: 0.9
     PitchVariation: 0
-    Range: 0
-    BlockedByWalls: 0
+    Range: 30
+    BlockedByWalls: 1
   - Name: DoorOpen
     Id: 20
     Clips:
@@ -285,4 +285,54 @@ MonoBehaviour:
     Volume: 0.6
     PitchVariation: 0
     Range: 24
+    BlockedByWalls: 0
+  - Name: Heartbeat
+    Id: 10
+    Clips:
+    - {fileID: 8300000, guid: 58044f11912ee034a9662daff7755c14, type: 3}
+    Volume: 0.9
+    PitchVariation: 0
+    Range: 0
+    BlockedByWalls: 0
+  - Name: CatchHit
+    Id: 11
+    Clips:
+    - {fileID: 8300000, guid: eaae84f46df5d2c4c81518bb4cf8cd9e, type: 3}
+    - {fileID: 8300000, guid: 066f9f1a1ea6e9e4dbbc2b60012971c6, type: 3}
+    Volume: 1
+    PitchVariation: 0.05
+    Range: 24
+    BlockedByWalls: 1
+  - Name: Denied
+    Id: 12
+    Clips:
+    - {fileID: 8300000, guid: f2e5d6055b7813f4e90de364ad8aaa64, type: 3}
+    Volume: 0.6
+    PitchVariation: 0.05
+    Range: 0
+    BlockedByWalls: 0
+  - Name: Breath
+    Id: 13
+    Clips:
+    - {fileID: 8300000, guid: 043cb6812a0610d4ab24b38413bb4d3f, type: 3}
+    Volume: 0.7
+    PitchVariation: 0.05
+    Range: 0
+    BlockedByWalls: 0
+  - Name: Cloth
+    Id: 14
+    Clips:
+    - {fileID: 8300000, guid: 574604fc72aff4f498e5db6a1cd194ee, type: 3}
+    - {fileID: 8300000, guid: c1ec496dd7855624bafb0225865d3470, type: 3}
+    Volume: 0.45
+    PitchVariation: 0.1
+    Range: 8
+    BlockedByWalls: 1
+  - Name: Hurt
+    Id: 15
+    Clips:
+    - {fileID: 8300000, guid: e44acb8c80d716a4897f35aac2f255fa, type: 3}
+    Volume: 0.9
+    PitchVariation: 0.05
+    Range: 0
     BlockedByWalls: 0

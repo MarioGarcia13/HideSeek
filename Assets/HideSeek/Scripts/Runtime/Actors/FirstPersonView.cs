@@ -59,6 +59,15 @@ namespace Game.HideSeek
         private void OnSwung() => Arms.SetTrigger(CatchId);
         private void OnUsed() => Arms.SetTrigger(UseId);
 
+        private float _frozenUntil = -1f;
+
+        /// <summary>Holds the hands still for a moment (the catch hitstop). Local only.</summary>
+        public void Freeze(float seconds)
+        {
+            _frozenUntil = Time.unscaledTime + seconds;
+            _hiderArms.speed = _seekerArms.speed = 0f;
+        }
+
         private void Refresh(PlayerRoleController role)
         {
             _body.gameObject.SetActive(!role.IsCaught);
@@ -68,6 +77,11 @@ namespace Game.HideSeek
 
         private void LateUpdate()
         {
+            if (_frozenUntil > 0f && Time.unscaledTime >= _frozenUntil)
+            {
+                _frozenUntil = -1f;
+                _hiderArms.speed = _seekerArms.speed = 1f;
+            }
             _body.ModelOffset = new Vector3(0f, 0f, -Mathf.Lerp(_bodyBack, _bodyBackCrouched, _body.Crouch));
             var arms = Arms;
             if (!arms.isActiveAndEnabled) return;

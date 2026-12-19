@@ -12,6 +12,9 @@ namespace Game.HideSeek
         StepConcrete = 1, StepTile = 2, StepWood = 3, StepCarpet = 4,
         Jump = 5, Land = 6, Swing = 7, PhaseWall = 8, Caught = 9,
 
+        // feel (made in ArtSource/Scripts/feel_sounds.py)
+        Heartbeat = 10, CatchHit = 11, Denied = 12, Breath = 13, Cloth = 14, Hurt = 15,
+
         // doors
         DoorOpen = 20, DoorClose = 21, GateOpen = 22, GateClose = 23,
         HatchOpen = 24, HatchClose = 25, PottyOpen = 26, PottyClose = 27,

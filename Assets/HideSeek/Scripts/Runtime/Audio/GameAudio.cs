@@ -26,6 +26,14 @@ namespace Game.HideSeek
 
         private readonly AudioSource[] _voices = new AudioSource[Voices];
         private readonly AudioLowPassFilter[] _filters = new AudioLowPassFilter[Voices];
+        private readonly float[] _baseVolume = new float[Voices];
+        private readonly bool[] _wallMuffled = new bool[Voices];
+        private readonly bool[] _overWorld = new bool[Voices];  // feedback cues: never ducked or muffled
+        private float _duckVolume = 1f, _duckCutoff = OpenCutoff, _duckUntil, _tensionCutoff = OpenCutoff;
+        private const float OpenCutoff = 22000f, DuckRecover = 0.3f;
+
+        /// <summary>How loud the world is right now (0..1) while a big moment ducks it. Background loops follow it.</summary>
+        public static float WorldGain { get; private set; } = 1f;
         private SoundId _lastId;
         private Vector3 _lastPosition;
         private float _lastTime = -1f;
@@ -61,6 +69,23 @@ namespace Game.HideSeek
         {
             Camera view = _spectatorCamera != null && _spectatorCamera.enabled ? _spectatorCamera : _playerCamera;
             if (view != null) transform.SetPositionAndRotation(view.transform.position, view.transform.rotation);
+            UpdateDuck();
+        }
+
+        private void UpdateDuck()
+        {
+            float now = Time.unscaledTime;
+            float k = now < _duckUntil ? 1f : 1f - Mathf.Clamp01((now - _duckUntil) / DuckRecover);
+            WorldGain = Mathf.Lerp(1f, _duckVolume, k);
+            float cutoff = Mathf.Min(_tensionCutoff, Mathf.Lerp(OpenCutoff, _duckCutoff, k));
+            for (int i = 0; i < Voices; i++)
+            {
+                if (_overWorld[i] || !_voices[i].isPlaying) continue;
+                _voices[i].volume = _baseVolume[i] * WorldGain;
+                float c = _wallMuffled[i] ? Mathf.Min(MuffledCutoff, cutoff) : cutoff;
+                _filters[i].enabled = c < OpenCutoff - 1f;
+                _filters[i].cutoffFrequency = c;
+            }
         }
 
         public static void Play(SoundId id, float volume = 1f)
@@ -68,12 +93,34 @@ namespace Game.HideSeek
             if (s_instance != null) s_instance.Begin(id, Vector3.zero, false, volume, 1f);
         }
 
+        /// <summary>A feedback cue in the player's head: never ducked or muffled, with its own pitch.</summary>
+        public static void PlayOver(SoundId id, float volume = 1f, float pitch = 1f)
+        {
+            if (s_instance != null) s_instance.Begin(id, Vector3.zero, false, volume, 1f, true, pitch);
+        }
+
+        /// <summary>Quiets and muffles the world for a moment so a big moment cuts through. Feedback cues stay clear.</summary>
+        public static void Duck(float volume, float cutoff, float seconds)
+        {
+            if (s_instance == null) return;
+            s_instance._duckVolume = volume;
+            s_instance._duckCutoff = cutoff;
+            s_instance._duckUntil = Time.unscaledTime + seconds;
+        }
+
+        /// <summary>A lasting gentle muffle of the world (Hz; 22000 = none), for tension.</summary>
+        public static void SetTensionCutoff(float cutoff)
+        {
+            if (s_instance != null) s_instance._tensionCutoff = cutoff;
+        }
+
         public static void PlayAt(SoundId id, Vector3 position, float volume = 1f, float rangeScale = 1f)
         {
             if (s_instance != null) s_instance.Begin(id, position, true, volume, rangeScale);
         }
 
-        private void Begin(SoundId id, Vector3 position, bool inWorld, float volume, float rangeScale)
+        private void Begin(SoundId id, Vector3 position, bool inWorld, float volume, float rangeScale,
+            bool overWorld = false, float pitch = 1f)
         {
             if (!_library.TryGet(id, out var entry)) return;
             inWorld &= entry.Range > 0f;
@@ -92,10 +139,14 @@ namespace Game.HideSeek
             AudioSource source = _voices[voice];
             bool muffled = inWorld && entry.BlockedByWalls && IsBlocked(position);
             _filters[voice].enabled = muffled;
+            _filters[voice].cutoffFrequency = MuffledCutoff;
+            _wallMuffled[voice] = muffled;
+            _overWorld[voice] = overWorld;
+            _baseVolume[voice] = entry.Volume * volume * (muffled ? MuffledVolume : 1f);
             source.transform.position = position;
             source.clip = clip;
-            source.volume = entry.Volume * volume * (muffled ? MuffledVolume : 1f);
-            source.pitch = 1f + Random.Range(-entry.PitchVariation, entry.PitchVariation);
+            source.volume = _baseVolume[voice] * (overWorld ? 1f : WorldGain);
+            source.pitch = pitch * (1f + Random.Range(-entry.PitchVariation, entry.PitchVariation));
             Place(source, inWorld ? range : 0f);
             source.Play();
         }

@@ -39,6 +39,8 @@ namespace Game.HideSeek
 
         public event Action Swung;
         public event Action<HideSeekActor> Hit;
+        /// <summary>The Seeker tried to swing but may not yet (cooldown, or still blind). Only for feedback.</summary>
+        public event Action Declined;
 
         private void Awake()
         {
@@ -61,7 +63,11 @@ namespace Game.HideSeek
 
         public bool TryAttack()
         {
-            if (!_role.CanAttack || Time.time < _nextAllowedTime) return false;
+            if (!_role.CanAttack || Time.time < _nextAllowedTime)
+            {
+                if (_role.Role == Role.Seeker && !_role.IsCaught) Declined?.Invoke();
+                return false;
+            }
             _nextAllowedTime = Time.time + _cooldown;
             Swung?.Invoke();
 

@@ -171,17 +171,18 @@ namespace Game.HideSeek.EditorTools
             Debug.Log($"[HideSeek] Volume sliders added to {menu.gameObject.scene.name}.");
         }
 
-        /// <summary>Two rows under the buttons, shown both offline and in a session.</summary>
+        /// <summary>Volume and screen shake rows under the buttons, shown both offline and in a session.</summary>
         private static void AddVolumeSliders(RectTransform panel)
         {
             var old = panel.Find(VolumeSection);
             if (old != null) Object.DestroyImmediate(old.gameObject);
-            panel.sizeDelta = new Vector2(MenuWidth, 880f);
-            Row((RectTransform)panel.Find("Footer"), 832f, 28f);
+            panel.sizeDelta = new Vector2(MenuWidth, 928f);
+            Row((RectTransform)panel.Find("Footer"), 880f, 28f);
 
             var section = Section(panel, VolumeSection);
             VolumeRow(section, "Main volume", VolumeSlider.Channel.Main, 728f);
             VolumeRow(section, "Music", VolumeSlider.Channel.Music, 776f);
+            VolumeRow(section, "Screen shake", VolumeSlider.Channel.Shake, 824f);
         }
 
         private static void VolumeRow(Transform parent, string label, VolumeSlider.Channel channel, float top)

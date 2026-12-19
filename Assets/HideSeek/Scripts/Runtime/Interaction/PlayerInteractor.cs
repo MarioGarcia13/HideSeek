@@ -30,6 +30,8 @@ namespace Game.HideSeek
         public event Action<IInteractable> FocusChanged;
         /// <summary>The player pressed use on something.</summary>
         public event Action Used;
+        /// <summary>Use pressed with nothing to use. Only for feedback.</summary>
+        public event Action UsedNothing;
 
         private void Awake()
         {
@@ -81,7 +83,12 @@ namespace Game.HideSeek
 
         private void OnInteractPressed()
         {
-            if (Focus == null || !CanUse) return;
+            if (!CanUse) return;
+            if (Focus == null)
+            {
+                UsedNothing?.Invoke();
+                return;
+            }
             Focus.Interact(transform.position);
             Used?.Invoke();
         }

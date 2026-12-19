@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23e703973ebc92340a5e70cab1d31533, type: 3}
+  m_Name: FeedbackProfile
+  m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.FeedbackProfile
+  ShakeMaxAngle: 3.5
+  ShakeFrequency: 22
+  ShakeDecay: 1.8
+  KickStiffness: 260
+  KickDamping: 24
+  CaughtShake: 0.95
+  CaughtKick: 5
+  CaughtFlash: {r: 1, g: 0.12, b: 0.08, a: 0.6}
+  CaughtFlashSeconds: 0.55
+  CaughtVignette: 0.85
+  CaughtDuckSeconds: 0.45
+  CaughtDuckVolume: 0.35
+  CaughtDuckCutoff: 900
+  SpectateDelay: 0.7
+  SpectateGlide: 0.45
+  CatchHold: 0.06
+  CatchKick: 2.2
+  CatchShake: 0.3
+  CatchFovPop: 4
+  CatchFovSeconds: 0.22
+  TargetFlashIntensity: 4
+  TargetFlashSeconds: 0.3
+  TargetFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  CaughtHideDelay: 0.3
+  BurstParticles: 22
+  HitMarkerSeconds: 0.3
+  SenseInterval: 0.2
+  ByDistance:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6
+      value: 0.85
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 25
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  ByHeight:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1.5
+      value: 0.9
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3.5
+      value: 0.3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  HeardWeight: 0.6
+  ThroughWalls: 0.5
+  HearingRange: 20
+  SightAngle: 75
+  AlwaysNoticed: 3
+  ThreatRise: 2.5
+  ThreatFall: 0.45
+  HeartbeatFrom: 0.15
+  HeartbeatSlowBpm: 62
+  HeartbeatFastBpm: 140
+  HeartbeatVolume: 0.9
+  TensionVignette: 0.5
+  TensionFovCreep: 2
+  HeartbeatSway: 0.25
+  TensionCutoff: 4500
+  EscapeAfterThreat: 0.55
+  EscapeBelow: 0.12
+  EscapeHoldSeconds: 1.2
+  HurtFlash: {r: 1, g: 0.15, b: 0.1, a: 0.5}
+  HurtFlashSeconds: 0.45
+  HurtFull: 40
+  HurtDip: 3
+  DeniedShake: 0.15
+  LandDipFrom: 300
+  LandDipPerSpeed: 0.008
+  LandDipMax: 2.5
+  WallTint: {r: 0.45, g: 0.8, b: 1, a: 0.35}
+  CardSeconds: 1.6
