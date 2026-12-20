@@ -243,7 +243,7 @@ namespace Game.HideSeek.EditorTools
             go.transform.localScale = Vector3.one * scale;
             var mesh = PropMesh(name);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = s_propMaterial;
+            go.AddComponent<MeshRenderer>().sharedMaterial = PropMaterialFor(mesh);
             if (solid)
             {
                 if (BoxShaped.Contains(name))

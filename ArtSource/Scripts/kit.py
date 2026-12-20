@@ -10,6 +10,7 @@ PAL = {  # sRGB, one cell each in a 4x4 texture shared by both characters
  'red': 'C93A32', 'red_dark': '8E2428', 'navy': '2B3350', 'orange': 'F08A2C',
  'grey': '6F7680', 'lamp': 'FFF3A0', 'hair': '3A2420', 'pink': 'D97F73'}
 KEYS = list(PAL)
+GLOW = {'lamp': 1.0}  # cells that glow in the toon shader: stored as alpha = 1 - glow
 def uv_of(c):
     i = KEYS.index(c); return ((i % 4 + .5) / 4, (i // 4 + .5) / 4)
 
@@ -19,7 +20,7 @@ def palette():
     n = 64; img = bpy.data.images.new("T_Characters_Palette", n, n); px = []
     for y in range(n):
         for x in range(n):
-            h = PAL[KEYS[(y // 16) * 4 + x // 16]]; px += [int(h[k:k+2], 16) / 255 for k in (0, 2, 4)] + [1.0]
+            h = PAL[KEYS[(y // 16) * 4 + x // 16]]; px += [int(h[k:k+2], 16) / 255 for k in (0, 2, 4)] + [1.0 - GLOW.get(KEYS[(y // 16) * 4 + x // 16], 0.0)]
     img.pixels = px; img.filepath_raw = TEX; img.file_format = 'PNG'; img.save()
     return img
 

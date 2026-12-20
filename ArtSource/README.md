@@ -13,6 +13,8 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 | Exported animations, animator | `Assets/HideSeek/Art/Animations` |
 | Textures | `Assets/HideSeek/Art/Textures` |
 | Unity materials | `Assets/HideSeek/Art/Materials` |
+| Shaders | `Assets/HideSeek/Art/Shaders` |
+| Toon look profiles | `Assets/HideSeek/Art/Styles` |
 | Ready-to-place prefabs | `Assets/HideSeek/Art/Prefabs` |
 
 **Categories:** Characters = players and bots. Props = things that can be moved or placed, like a lamp or crate. Environment = parts of the building or map, like walls and doors.
@@ -38,6 +40,7 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 | `UI_` | Menu pieces | `UI_Button.png` |
 | `MAP_` | Map pictures for the menu | `MAP_MedicalPlaza.png` |
 | `M_` | Materials | `M_Wood.mat` |
+| `ST_` | Toon look profiles, one per model | `ST_Hider.asset` |
 
 ## Rules
 
@@ -82,6 +85,44 @@ To change one: pick the action in Blender's Action Editor, edit, save, run `expo
 - `street.py` modelled `PRP_Street` (it borrows the helpers from `kit.py` and the top of `props.py`). Run it headless: `blender.exe -b --factory-startup --python ArtSource/Scripts/street.py`. It overwrites `PRP_Street.blend`, the FBX and the preview.
 - Colours added to the palette for the street set: sand, sign green, paper, bronze (two shades), light gold, navy, rust, concrete, lens grey, brick. The old cells did not move.
 - The traffic light's arm points to the viewer's right; the map builder mirrors it so the arm reaches over the lane from the right-hand kerb.
+
+## Toon look
+
+Models are being moved one at a time to the `HideSeek/Toon` shader: two tones with cool shadows, a soft shading inside the lit side, a thin outline in a darker shade of the colour under it, and a rim that only shows in sunlight. Each styled character has:
+- its imported material remapped to a toon material (`M_CharactersToon` for characters), so every copy in every scene changes at once;
+- a profile `ST_<Model>.asset` in `Art/Styles` with all its values (edit it while the game runs and the model updates);
+- a `ToonModel` component on its copies that puts the profile on with a MaterialPropertyBlock;
+- smoothed normals baked into UV channel 7 at import (`ToonModelImport`), so the outline has no gaps at hard edges.
+
+Prop sets work differently, because a map places hundreds of copies and they must stay batched (a property block takes a renderer out of the SRP Batcher). A styled set:
+- is drawn with the shared `M_PropsToon` material instead of `M_Props`; `HideSeekArenaBuilder.ToonPropSets` lists the sets, and the map builders pick the material from it;
+- shares one profile, `ST_Props`, which writes its values onto `M_PropsToon` whenever it changes (its Styled Materials list);
+- gets the same smoothed-normal bake.
+
+Outlines are drawn by a Render Objects feature named "HideSeek Toon Outlines" on `PC_Renderer` and `Mobile_Renderer` (pass tag `HideSeekOutline`), all in one list after the opaques. Don't move the outline back into the opaque list: each object would switch shaders twice and batching stops (with the 406 street props, SetPass calls went from 150 to 661).
+
+To add the next character: add it to `ToonModelImport.Models` and `HideSeekArenaBuilder.ToonModels`, and make its `ST_` profile. To add a prop set: add its FBX to `ToonModelImport.Models` and its name to `ToonPropSets`. Then run Tools > Hide and Seek > Apply Toon Look, and Apply Toon Look In Open Scene on each map.
+
+Glow: a palette cell glows when its alpha is below 1, scaled by the profile's Glow value. Characters: `GLOW` in `kit.py` (only `lamp`, the Seeker's head torch). Props: `PGLOW` in `props.py` (only `lamp`, the street light glass). Everything else in both palettes is opaque.
+
+Maps (walls, floors, ground, roads, backdrops): the one-colour materials the map builders make in `Assets/HideSeek/Materials` are switched to the toon shader in place by Tools > Hide and Seek > Apply Toon Look To Maps (Apply Toon Look runs it too). Each keeps its own colour (profile `ST_World` has Keep Material Colour on), its glow colour and every scene reference. No outline, no rim and no palette glow. Glass, water and the hidden-side veil are see-through and stay on URP Lit. Run the menu again after rebuilding a map, because the builders create any new material on URP Lit. The toon shader always adds a material's emission colour, so lamps and traffic signals glow without URP's `_EMISSION` keyword.
+
+Neutral Shadow Under Lamps (1 on every profile): every lamp in these maps is indoors, so where lamps reach, the cool shadow colour turns to a grey of the same brightness. Rooms keep their own colours instead of all going lavender, and brightness doesn't change. Keep it the same on every profile so characters match the rooms. If a map gets outdoor lamps, they will neutralise the shade around them too.
+
+Smooth Shading: characters 0.6, props 0.25. Props have faces several metres wide (the tank's tracks, the fountain rim), and much smoothing bends the light across them into a smeared gradient.
+
+Shadow tone is matched to the old look by measurement, so hiding in shadow is not easier or harder: keep `Shadow Colour` near (0.30, 0.32, 0.48). Indoors the same goes for `Additional Light Strength` (0.5 on characters and props, 0.62 on `ST_World`, which keeps rooms as bright as they were): the toon ramp keeps faces lit that the old material let fade, so at 1.0 indoor hiders were about 20% brighter.
+
+| Order | Model | Status |
+|---|---|---|
+| 1 | `CHR_Hider` | Done 2026-12-20. Reference standard for the rest. |
+| 2 | `CHR_Seeker` | Done 2026-12-20. Same values as the Hider except saturation 1.05 (red runs hotter than teal) and the head torch glow. |
+| 3 | `PRP_Street` | Done 2026-12-20. `ST_Props`: the Hider's values plus glow 1.2 on the street lights. 406 copies in Spiral Park. |
+| 4 | `PRP_Outdoor` | Done 2026-12-20. Same `ST_Props`. 55 copies in Medical Plaza, 60 in Spiral Park (FountainWater keeps its water material). Lamp posts, car and ambulance lights glow. Smooth Shading for all props lowered to 0.25. |
+| 5 | `PRP_Office` | Done 2026-12-20. Same `ST_Props`. 233 copies in Medical Plaza, 30 in Spiral Park's bank. Indoor brightness matched: point lights now get the same soft form as the sun, and Additional Light Strength is 0.5 on every profile. |
+| 6 | `PRP_Medical` | Done 2026-12-20. Same `ST_Props`. 65 copies in Medical Plaza. Dental and surgery lamps glow. Every prop set is now styled. |
+| 7 | Maps: walls, floors, ground | Done 2026-12-20. `ST_World`, 66 materials across the Arena, Spiral Park and Medical Plaza. Neutral shadow under lamps on every profile, which removes model 6's indoor cast. Traffic signals glow. |
+| next | See-through materials and sky (glass, water, the hidden-side veil, skybox) | Optional. Not started. |
 
 ## Models
 

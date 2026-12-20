@@ -230,3 +230,125 @@ Edit-mode tests 28/28. Build starts with no errors.
 Found and fixed during the run: on the bank's turned stairs, the player's square box caught the floor slab, so the vault and pump house openings are longer than the stairs. The garden hatch was moved off the inner hedge.
 
 Not tested: how it feels to a person. Bots don't use windows. Traffic lights are not synced between players, so each PC shows its own cycle.
+
+## Toon look, model 1: Hider (2026-12-20)
+
+The Hider uses the new HideSeek/Toon shader with profile ST_Hider. The Seeker and all props are unchanged.
+
+Checked in the editor, in Spiral Park's real lighting:
+- Before/after renders from four angles: sunlit, shadow side, 14 m away, face close-up.
+- In the gazebo's shade: no rim glow. Brightness measured against the old material: shade 0.192 vs 0.188, sun 0.361 vs 0.356, so hiding in shadow is unchanged.
+- Bank lobby (indoors, lamps), hit flash (flash shows and the toon values survive it), next to the old-material Seeker.
+- Play mode: both bots, the player's body, the first-person body copy and the first-person arms all carry the profile. No console errors or warnings.
+- ToonModel.Apply and the hit-flash path: 0 bytes allocated over 1,000 runs each. Shader is SRP Batcher compatible.
+- Edit-mode tests 28/28. Player build of Spiral Park: no errors, and its log shows no shader errors.
+
+Not tested: by a person playing; online with a friend (the look is local only, nothing is sent); the Medical Plaza and arena scenes in play mode (they got the same one-component change).
+
+## Toon look, model 2: Seeker (2026-12-20)
+
+The Seeker uses HideSeek/Toon with profile ST_Seeker. It is a copy of the Hider's values, except saturation 1.05 and the head torch glowing (the palette's lamp cell now has alpha 0, which the shader reads as glow).
+
+Checks:
+- Before/after renders, and next to the Hider in sun and from the shadow side. Also in the bank lobby and the gazebo's shade, where the torch reads as a light and there is no rim glow.
+- Brightness against the old material: sun 0.320 vs 0.323, shade 0.160 vs 0.173.
+- Play mode with a real role switch (PlayerRoleController.SetRole): the player's Seeker body, its first-person copy, the Seeker arms and a Seeker bot all carry ST_Seeker, and the Hider bots keep ST_Hider. No console errors.
+- Found and fixed: a model switched off before its Start missed the first-person copy, so ToonModel now collects renderers on every enable (into a kept list).
+- 0 bytes allocated over 1,000 Apply, 1,000 flashes and 1,000 off/on switches.
+- Edit-mode tests 28/28. Player build: no errors or warnings, no shader errors in its log.
+
+Not tested: by a person playing; online.
+
+## Toon look, model 3: street props (2026-12-20)
+
+The 58 PRP_Street meshes are drawn with M_PropsToon, which the ST_Props profile writes to. All 406 copies in Spiral Park were switched in place (no rebuild). The other maps don't use this set. The street light glass glows (alpha 0 on the props palette's lamp cell).
+
+Checks:
+- A row of props with the Hider and Seeker, old vs toon, from the sun side and the shadow side, plus four views around the map.
+- Brightness against the old material (5 props): sun side 0.336 vs 0.326, shadow side 0.188 vs 0.185, gazebo shade 0.192 vs 0.196.
+- Found and fixed: black blocks on trees, bushes and a dumpster. Faces with a flat palette colour have no usable tangent, and the shader had no fallback for it (the bake did), so it produced NaN, which bloom spread into squares. The shader now uses the same fallback as the bake.
+- Found and fixed: SetPass calls went from 96 to 661, because URP drew each prop's outline straight after its body. Outlines now have their own pass tag, drawn by a Render Objects feature in one list: 150. That is 4 calls for every outline. Most of the rest (146 with the prop outlines off) comes from mixing Lit and toon in one frame, and goes down as the world is styled. The outline hull adds about 437k vertices per frame in that view (+21%).
+- Play mode: no console errors or warnings. 0 bytes allocated (Apply, flash, off/on). The shader is still SRP Batcher compatible.
+- Edit-mode tests 28/28. Player build: no errors or warnings, no shader errors in its log.
+
+Not tested: by a person playing; online; on the Mobile renderer (the feature was added there too, but nothing runs on it).
+
+## Toon look, model 4: outdoor props (2026-12-20)
+
+The 15 PRP_Outdoor meshes (cars, ambulance, tank, fountain, porta-potty, bench, lamp post, tree, hedge, planter, parking stop) now use M_PropsToon with ST_Props, as the street props do. Switched in place: 55 copies in Medical Plaza (the fountain's water keeps its own material) and 60 in Spiral Park. Lamp posts, car lights and the ambulance's lights glow.
+
+Changed for all props: ST_Props Smooth Shading went from 0.6 to 0.25, because the large flat faces showed a smeared dark gradient. The street-prop lineup was checked again at 0.25.
+
+Checks:
+- Before/after in both maps (fountain, car park, porta-potties, tank, car lot, pond, playground), and a lineup with the Hider and Seeker from the sun side and the shadow side.
+- Brightness against the old material. Outdoor: sun 0.446 vs 0.425, shadow side 0.249 vs 0.233, gazebo shade 0.234 vs 0.226. Street at the new setting: 0.336 / 0.187 / 0.191 vs 0.326 / 0.185 / 0.196.
+- SetPass calls: Medical Plaza 99 (old material 73). Spiral Park 150 with both sets, the same as with the street props alone (old material 96). Vertices: +3% in Medical Plaza.
+- Play mode in both maps: no console errors or warnings. Edit-mode tests 28/28. Medical Plaza player build: no errors or warnings, and its log is clean.
+
+Not tested: by a person playing; online.
+
+## Toon look, model 5: office props (2026-12-20)
+
+The 23 PRP_Office meshes use M_PropsToon with ST_Props. Switched in place: 233 copies in Medical Plaza and 30 in Spiral Park's bank.
+
+Found and fixed for every toon model: indoors (lit by point lights), the toon look was brighter than the old one. The locked Hider was 7 to 29% brighter, which would make indoor hiders easier to spot. Two changes:
+- Point lights now get the same soft form shading as the sun (shader).
+- Additional Light Strength is 0.5 on ST_Hider, ST_Seeker and ST_Props, and on M_CharactersToon (it was 1).
+
+Brightness against the old material, in the two ground-floor lobbies and the upstairs lounge, from two sides each:
+- Office props: 0.230/0.226, 0.162/0.163, 0.260/0.261, 0.320/0.311, 0.269/0.268.
+- Hider: 0.233/0.216, 0.222/0.215, 0.209/0.205, 0.226/0.214, 0.270/0.268, 0.242/0.227 (about +4%).
+- One office-prop view (west lobby A) had the camera in a wall and is left out.
+- Outdoor readings did not move: Hider 0.355/0.357 sun and 0.192/0.188 shade, Seeker 0.321/0.324 and 0.160/0.173, and the street and outdoor props.
+
+Also checked:
+- Before/after of four rooms, and the Hider and Seeker in the same rooms.
+- SetPass calls in the east lobby: 108, against 72 with the old material (the mix of Lit and toon). Vertices +8%.
+- Play mode: no console errors or warnings. 0 bytes allocated. The shader is still SRP Batcher compatible.
+- Edit-mode tests 28/28. Medical Plaza player build: no errors or warnings, and its log is clean.
+
+Not tested: by a person playing; online.
+
+## Toon look, model 6: medical props (2026-12-20)
+
+The 15 PRP_Medical meshes use M_PropsToon with ST_Props. Switched in place: 65 copies in Medical Plaza. The dental chair and surgery lamps glow. All four prop sets are now styled.
+
+Brightness against the old material (5 props, the same 3 rooms from 2 sides each): +5 to +9%.
+
+Known gap: white props indoors read slightly cool, because the toon shadow tone (blue) lights everything the sun doesn't reach. Measured as blue minus red: old about 0.02, toon about 0.09. The locked characters get the same tone indoors. It shows mostly against the walls, which are still the old cream material, and goes away as a mismatch when walls and floors are styled.
+
+SetPass calls with every prop set styled, toon vs old material:
+- east lobby: 112 vs 72;
+- dental room: 154 vs 106;
+- car park: 111 vs 73.
+The rise comes from props on the toon shader sitting among walls and floors on Lit. Vertices: +12% in the lobby, +17% in the dental room (outlines).
+
+Play mode: no console errors or warnings. Edit-mode tests 28/28. Medical Plaza player build: no errors or warnings, and its log is clean.
+
+Not tested: by a person playing; online.
+
+## Toon look, model 7: maps (2026-12-20)
+
+Tools > Hide and Seek > Apply Toon Look To Maps switched 66 of the 69 materials in Assets/HideSeek/Materials to the toon shader, with each keeping its own colour (profile ST_World). MP_Glass, MP_Water and MP_HiddenSide are see-through and stay on URP Lit. Backup of the old materials: scratchpad/materials_backup_m7.
+
+New: Neutral Shadow Under Lamps (shader `_LampShadeNeutral`, 1 on every profile). Under lamps the cool shadow tone becomes a grey of the same brightness, so rooms keep their colours. This removes model 6's lavender cast: blue minus red on medical props is now 0.004 to 0.025, below the old material (0.013 to 0.034).
+
+Fairness, measured as Hider brightness minus its surroundings, old vs toon:
+- Medical Plaza: lobby 0.183 / 0.186, lounge 0.186 / 0.180, surgery 0.149 / 0.150, fountain 0.219 / 0.236, potties 0.072 / 0.086.
+- Arena: 0.143 / 0.164, 0.169 / 0.173, 0.094 / 0.125.
+- Spiral Park: 0.110 / 0.092 (south street in sun, the one view where the Hider blends in a little more), 0.255 / 0.269, 0.034 / 0.039, 0.395 / 0.393.
+Overall scene brightness changed by 2 to 5%. Hider brightness: outdoors +1 to +3%, indoors 0 to +6%.
+
+SetPass calls, all toon vs all URP Lit:
+- east lobby 74 vs 72;
+- dental room 112 vs 106;
+- Medical Plaza car park 75 vs 73;
+- Spiral Park south road 100 vs 96.
+With model 6's Lit and toon mix the first three were 112, 154 and 111.
+
+Traffic signals: in play mode the lit lamps glow. On URP Lit they never did, because `_EMISSION` was off.
+
+GC 0 bytes. SRP Batcher compatible. Play mode: no console errors or warnings. Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: no errors or warnings, and the log is clean.
+
+Not tested: by a person playing; online; the Arena player build.
+

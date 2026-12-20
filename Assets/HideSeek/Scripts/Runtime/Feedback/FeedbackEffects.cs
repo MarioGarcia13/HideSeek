@@ -123,13 +123,24 @@ namespace Game.HideSeek
                 float k = (Time.unscaledTime - _flashStart[i]) / _profile.TargetFlashSeconds;
                 if (k >= 1f)
                 {
-                    for (int r = 0; r < list.Length; r++) if (list[r] != null) list[r].SetPropertyBlock(null);
+                    SetEmission(list, Color.black);       // only the flash: other values in the block stay
                     _flashing[i] = null;
                     continue;
                 }
                 float fade = (1f - k) * (1f - k);
-                _block.SetColor(EmissionId, _profile.TargetFlashColor * (_profile.TargetFlashIntensity * fade));
-                for (int r = 0; r < list.Length; r++) if (list[r] != null) list[r].SetPropertyBlock(_block);
+                SetEmission(list, _profile.TargetFlashColor * (_profile.TargetFlashIntensity * fade));
+            }
+        }
+
+        // Read, change one value, write back: renderers' blocks also carry their ToonModel look.
+        private void SetEmission(Renderer[] list, Color color)
+        {
+            for (int r = 0; r < list.Length; r++)
+            {
+                if (list[r] == null) continue;
+                list[r].GetPropertyBlock(_block);
+                _block.SetColor(EmissionId, color);
+                list[r].SetPropertyBlock(_block);
             }
         }
     }

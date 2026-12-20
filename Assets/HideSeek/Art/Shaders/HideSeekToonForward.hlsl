@@ -1,0 +1,139 @@
+#ifndef HIDESEEK_TOON_FORWARD_INCLUDED
+#define HIDESEEK_TOON_FORWARD_INCLUDED
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "HideSeekToonInput.hlsl"
+
+struct Attributes
+{
+    float4 positionOS : POSITION;
+    float3 normalOS   : NORMAL;
+    float4 tangentOS  : TANGENT;
+    float2 uv         : TEXCOORD0;
+    float3 smoothTS   : TEXCOORD7;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct Varyings
+{
+    float4 positionCS : SV_POSITION;
+    float2 uv         : TEXCOORD0;
+    float3 positionWS : TEXCOORD1;
+    half3 normalWS    : TEXCOORD2;
+    half3 smoothWS    : TEXCOORD3;
+    half fogFactor    : TEXCOORD4;
+#if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+    float4 screenPos  : TEXCOORD5;
+#endif
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+Varyings ToonVertex(Attributes input)
+{
+    Varyings output = (Varyings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+    VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
+    output.positionCS = position.positionCS;
+    output.positionWS = position.positionWS;
+    output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+    output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+    output.smoothWS = TransformObjectToWorldNormal(ToonSmoothNormalOS(input.smoothTS, input.normalOS, input.tangentOS));
+    output.fogFactor = ComputeFogFactor(position.positionCS.z);
+#if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+    output.screenPos = ComputeScreenPos(position.positionCS);
+#endif
+    return output;
+}
+
+// Two tones with a soft edge between them; the same curve for every light.
+half ToonRamp(half nDotL)
+{
+    return smoothstep(_RampThreshold - _RampSoftness, _RampThreshold + _RampSoftness, nDotL);
+}
+
+half4 ToonFragment(Varyings input) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+    half4 surface = ToonAlbedo(input.uv);
+    half3 albedo = surface.rgb;
+    half3 glow = albedo * ((1.0h - surface.a) * _GlowStrength);    // lights itself, in sun or shade
+    float3 positionWS = input.positionWS;
+    half3 geometricN = normalize(input.normalWS);
+    half3 n = SafeNormalize(lerp(geometricN, SafeNormalize(input.smoothWS), _SmoothShading));
+    half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
+    float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
+    half4 shadowMask = half4(1.0h, 1.0h, 1.0h, 1.0h);
+
+#if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+    float4 shadowCoord = input.screenPos;
+#else
+    float4 shadowCoord = TransformWorldToShadowCoord(positionWS);
+#endif
+    Light mainLight = GetMainLight(shadowCoord, positionWS, shadowMask);
+
+    half directAO = 1.0h, indirectAO = 1.0h;
+#if defined(_SCREEN_SPACE_OCCLUSION)
+    AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(screenUV);
+    directAO = ao.directAmbientOcclusion;
+    indirectAO = ao.indirectAmbientOcclusion;
+#endif
+
+    half3 extra = 0.0h;
+    half lampReach = 0.0h;      // how far into lamp light this point is, whichever way it faces
+#if defined(_ADDITIONAL_LIGHTS)
+    InputData inputData = (InputData)0;
+    inputData.positionWS = positionWS;
+    inputData.normalizedScreenSpaceUV = screenUV;
+    uint lightCount = GetAdditionalLightsCount();
+    LIGHT_LOOP_BEGIN(lightCount)
+        Light pointLight = GetAdditionalLight(lightIndex, positionWS, shadowMask);
+        // Same ramp and the same soft form as the sun, so a lamp lights a room the way the sun lights the street
+        // (without the form term, faces turned half away got full light and indoor hiders read 20% brighter).
+        half pointNdotL = dot(n, pointLight.direction);
+        half pointForm = lerp(1.0h, saturate(pointNdotL) * 0.5h + 0.5h, _FormShading);
+        extra += ToonRamp(pointNdotL) * pointForm * pointLight.color
+               * (pointLight.distanceAttenuation * pointLight.shadowAttenuation);
+        lampReach += pointLight.distanceAttenuation;
+    LIGHT_LOOP_END
+    extra *= _AdditionalLightStrength;
+#endif
+
+    // Main light: cool shadow tone instead of grey, warm full colour where lit. Every lamp in the maps is indoors,
+    // so under lamps the tone turns to a grey of the same brightness: rooms keep their own colours instead of
+    // all going lavender, and nothing gets brighter or darker.
+    half3 shadowTone = lerp(_ShadowColor.rgb, Luminance(_ShadowColor.rgb).xxx,
+                            _LampShadeNeutral * saturate(lampReach * 16.0h));
+    half nDotL = dot(n, mainLight.direction);
+    half shadow = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+    half lit = ToonRamp(nDotL) * shadow;
+    // Inside the lit band, a little shading towards the edge keeps round shapes round.
+    half form = lerp(1.0h, saturate(nDotL) * 0.5h + 0.5h, _FormShading);
+    half3 light = lerp(shadowTone, form.xxx, lit) * mainLight.color * directAO;
+
+    // Small hard highlight, only where the sun reaches.
+    half3 h = SafeNormalize(mainLight.direction + v);
+    half nDotH = saturate(dot(n, h));
+    half specEdge = 1.0h - _SpecSize;
+    half spec = smoothstep(specEdge - 0.004h, specEdge + 0.004h, nDotH) * _SpecStrength * lit;
+
+    // Rim: a crisp band on the edge, strongest on the sunny side and gone in shadow, so a Hider tucked in a dark
+    // corner does not glow.
+    half fresnel = 1.0h - saturate(dot(n, v));
+    half rim = smoothstep(_RimThreshold - _RimSoftness, _RimThreshold + _RimSoftness, fresnel);
+    rim *= _RimStrength * shadow * saturate(0.35h + 0.65h * (nDotL * 0.5h + 0.5h));
+    half3 rimLight = rim * _RimColor.rgb * mainLight.color * lerp(1.0h, albedo, 0.4h);
+
+    half3 ambient = SampleSH(n) * _AmbientStrength * indirectAO;
+
+    half3 color = albedo * (light + ambient + extra) + spec * mainLight.color + rimLight + glow + _EmissionColor.rgb;
+    color = MixFog(color, input.fogFactor);
+    return half4(color, 1.0h);
+}
+
+#endif

@@ -5,6 +5,7 @@ PPAL = {'white':'F4F2EC','cream':'E9DFC8','grey':'8E969F','grey_l':'C4C9CE','gre
  'olive_d':'474E2E','pink':'E79AA0','purple':'7C62A8','skin':'E8B08A','lamp':'FFF6C0','gold':'D2A43A','stone':'B7B1A4','stone_d':'8C867B',
  'sand':'E6CF95','sign_green':'1F7A4A','paper':'F1EEE4','bronze':'8C6A3C','bronze_d':'5E4526','gold_l':'F2D06B','navy':'2A3552','rust':'94512E',
  'concrete':'B9B5AC','lens':'2E3036','brick':'B4553A'}
+PGLOW = {'lamp': 1.0}  # cells that glow in the toon shader (street lights, lamp posts, car lights): alpha = 1 - glow
 PKEYS = list(PPAL); PTEX = ART + r"\Textures\T_Props_Palette.png"
 def uv_of(c):
     i = PKEYS.index(c); return ((i % 8 + .5) / 8, (i // 8 + .5) / 8)
@@ -14,7 +15,7 @@ def palette():
     n = 64; img = bpy.data.images.new("T_Props_Palette", n, n); px = []
     for y in range(n):
         for x in range(n):
-            i = (y // 8) * 8 + x // 8; h = PPAL[PKEYS[i]] if i < len(PKEYS) else 'FF00FF'; px += [int(h[k:k+2], 16) / 255 for k in (0, 2, 4)] + [1.0]
+            i = (y // 8) * 8 + x // 8; h = PPAL[PKEYS[i]] if i < len(PKEYS) else 'FF00FF'; px += [int(h[k:k+2], 16) / 255 for k in (0, 2, 4)] + [1.0 - (PGLOW.get(PKEYS[i], 0.0) if i < len(PKEYS) else 0.0)]
     img.pixels = px; img.filepath_raw = PTEX; img.file_format = 'PNG'; img.save(); return img
 def material():
     m = bpy.data.materials.get("M_Props")

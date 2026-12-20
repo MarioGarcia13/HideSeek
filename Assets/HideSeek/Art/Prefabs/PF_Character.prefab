@@ -232,13 +232,34 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d1dffdb0749a18746952b7d42c50fa93, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 572868726461171700}
   m_SourcePrefab: {fileID: 100100000, guid: d1dffdb0749a18746952b7d42c50fa93, type: 3}
 --- !u!4 &121285820150334975 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d1dffdb0749a18746952b7d42c50fa93, type: 3}
   m_PrefabInstance: {fileID: 442581686449283604}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &785091310001987397 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: d1dffdb0749a18746952b7d42c50fa93, type: 3}
+  m_PrefabInstance: {fileID: 442581686449283604}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &572868726461171700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 785091310001987397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e5bb0c87c907ce4a94f31b22683a6e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.ToonModel
+  _profile: {fileID: 11400000, guid: d018ea60ac2019f4badbfbaf7d305a7d, type: 2}
 --- !u!95 &6291185748161306501 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: d1dffdb0749a18746952b7d42c50fa93, type: 3}
@@ -399,13 +420,34 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ede2baccc651d7141b53170160729b1a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 381643470366753216}
   m_SourcePrefab: {fileID: 100100000, guid: ede2baccc651d7141b53170160729b1a, type: 3}
 --- !u!4 &2522125959303032539 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ede2baccc651d7141b53170160729b1a, type: 3}
   m_PrefabInstance: {fileID: 2633160263619119408}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2903612979255456865 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ede2baccc651d7141b53170160729b1a, type: 3}
+  m_PrefabInstance: {fileID: 2633160263619119408}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &381643470366753216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2903612979255456865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e5bb0c87c907ce4a94f31b22683a6e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.ToonModel
+  _profile: {fileID: 11400000, guid: 9dde2b78b3d01024cb0d93cc683b2f5c, type: 2}
 --- !u!95 &8493869054169298081 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: ede2baccc651d7141b53170160729b1a, type: 3}

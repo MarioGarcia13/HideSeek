@@ -287,8 +287,9 @@ namespace Game.HideSeek.EditorTools
             var look = new GameObject(prop);
             look.transform.SetParent(pivot, false);
             if (s_gateFlip) look.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            look.AddComponent<MeshFilter>().sharedMesh = PropMesh(prop);
-            look.AddComponent<MeshRenderer>().sharedMaterial = s_propMaterial;
+            var leaf = PropMesh(prop);
+            look.AddComponent<MeshFilter>().sharedMesh = leaf;
+            look.AddComponent<MeshRenderer>().sharedMaterial = PropMaterialFor(leaf);
             return door;
         }
 

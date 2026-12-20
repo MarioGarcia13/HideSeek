@@ -117,6 +117,7 @@ namespace Game.HideSeek.EditorTools
             animator.applyRootMotion = false;
             // CharacterModel turns bones after the animation, so the animation must be written every frame.
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            AddToonModel(go);
             return animator;
         }
 
