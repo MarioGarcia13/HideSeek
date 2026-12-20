@@ -19,6 +19,12 @@ MonoBehaviour:
       and secret walls.
     Preview: {fileID: 21300000, guid: f1d90ac95d5e81f42a0438d9fecc97c5, type: 3}
     Accent: {r: 0.12, g: 0.6, b: 0.6, a: 1}
+  - DisplayName: Spiral Park
+    Scene: HideSeek_SpiralPark
+    Description: 'Streets round a park: a bank with a vault and a tunnel, a pond,
+      a statue and a hedge maze.'
+    Preview: {fileID: 21300000, guid: 224012434cab7be49ae17ce80603f212, type: 3}
+    Accent: {r: 0.36, g: 0.72, b: 0.32, a: 1}
   - DisplayName: Testing Grounds
     Scene: HideSeek_Arena
     Description: 'The small test map: a house with hidden rooms, trapdoors and a

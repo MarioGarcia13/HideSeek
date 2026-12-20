@@ -218,6 +218,8 @@ namespace Game.HideSeek.EditorTools
         {
             "Bookshelf", "MedCabinet", "FilingCabinet", "Lockers", "StorageShelf", "WaterCooler", "Skeleton", "Hedge", "Planter", "Plant",
             "JusticeScales", "OfficeChair", "BathSink", "ParkingStop", "IVStand",
+            "Dumpster", "TrashCan", "RecycleBin", "NewsBox", "Mailbox", "PayStation", "ParkingMeter", "BankCounter", "ATM", "SafeDeposit", "CashCart", "Safe",
+            "FireHydrant", "Bollard", "RoadBarrier", "GoldBars", "Rock", "RockSmall",
         };
 
         private static Mesh PropMesh(string name)
@@ -225,7 +227,7 @@ namespace Game.HideSeek.EditorTools
             if (s_props == null)
             {
                 s_props = new Dictionary<string, Mesh>();
-                foreach (string set in new[] { "Medical", "Office", "Outdoor" })
+                foreach (string set in new[] { "Medical", "Office", "Outdoor", "Street" })
                     foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"{Art}/Models/Props/PRP_{set}.fbx"))
                         if (asset is Mesh mesh) s_props[mesh.name] = mesh;
             }

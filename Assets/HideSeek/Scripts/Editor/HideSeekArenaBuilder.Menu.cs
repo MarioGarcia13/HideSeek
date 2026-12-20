@@ -26,6 +26,7 @@ namespace Game.HideSeek.EditorTools
         private const string CatalogPath = UiRoot + "/MapCatalog.asset";
         private const string MenuFontPath = UiRoot + "/LiberationSans SDF - Menu.mat";
         private const string PlazaScenePath = Root + "/Scenes/HideSeek_MedicalPlaza.unity";
+        private const string ParkScenePath = Root + "/Scenes/HideSeek_SpiralPark.unity";
         private const string ArenaScenePath = Root + "/Scenes/HideSeek_Arena.unity";
 
         private static readonly Color Ink = new Color(0.09f, 0.09f, 0.15f);
@@ -158,6 +159,7 @@ namespace Game.HideSeek.EditorTools
         private static MapCatalog BuildCatalog()
         {
             var plaza = CaptureMapPreview(PlazaScenePath, "MAP_MedicalPlaza");
+            var park = CaptureMapPreview(ParkScenePath, "MAP_SpiralPark");
             var arena = CaptureMapPreview(ArenaScenePath, "MAP_TestingGrounds");
             var catalog = LoadOrCreateAsset<MapCatalog>(CatalogPath);
             catalog.Maps = new[]
@@ -167,6 +169,12 @@ namespace Game.HideSeek.EditorTools
                     DisplayName = "Medical Plaza", Scene = Path.GetFileNameWithoutExtension(PlazaScenePath),
                     Description = "A block of clinics and offices. Three buildings, rooftops, a tunnel and secret walls.",
                     Preview = plaza, Accent = HiderTeal,
+                },
+                new MapCatalog.Map
+                {
+                    DisplayName = "Spiral Park", Scene = Path.GetFileNameWithoutExtension(ParkScenePath),
+                    Description = "Streets round a park: a bank with a vault and a tunnel, a pond, a statue and a hedge maze.",
+                    Preview = park, Accent = new Color(0.36f, 0.72f, 0.32f),
                 },
                 new MapCatalog.Map
                 {
@@ -231,6 +239,7 @@ namespace Game.HideSeek.EditorTools
             {
                 new EditorBuildSettingsScene(MenuScenePath, true),
                 new EditorBuildSettingsScene(PlazaScenePath, true),
+                new EditorBuildSettingsScene(ParkScenePath, true),
                 new EditorBuildSettingsScene(ArenaScenePath, true),
             };
             foreach (var s in EditorBuildSettings.scenes)
@@ -541,29 +550,29 @@ namespace Game.HideSeek.EditorTools
             row.SetParent(body, false);
             Place(row, Middle, Middle, new Vector2(0f, 20f), new Vector2(1100f, 580f));
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 44f;
+            layout.spacing = 30f;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
             Set(menu, "_cardRow", row);
 
             // The template card; the menu copies it once per map when it opens.
-            var card = Chunky(row, "CardTemplate", null, Color.white, 10f, Middle, Vector2.zero, new Vector2(500f, 560f), 0f, null);
+            var card = Chunky(row, "CardTemplate", null, Color.white, 10f, Middle, Vector2.zero, new Vector2(340f, 530f), 0f, null);
             var cardRect = (RectTransform)card.transform;
             card.transform.Find("Face").GetComponent<Image>().sprite = UiSprite("UI_Panel");
             var preview = Img(cardRect, "Preview", null, Color.white);
-            Place(preview.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(448f, 252f), new Vector2(0.5f, 1f));
+            Place(preview.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(300f, 169f), new Vector2(0.5f, 1f));
             var frame = Img(cardRect, "PreviewFrame", UiSprite("UI_Panel"), Ink);
             frame.fillCenter = false;
             frame.pixelsPerUnitMultiplier = 3f;
-            Place(frame.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(460f, 264f), new Vector2(0.5f, 1f));
+            Place(frame.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(312f, 181f), new Vector2(0.5f, 1f));
             var accent = Img(cardRect, "Accent", UiSprite("UI_Button"), Color.white);
             accent.pixelsPerUnitMultiplier = 6f;
-            Place(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -298f), new Vector2(448f, 18f), new Vector2(0.5f, 1f));
-            var mapName = Dark(cardRect, "Name", "Map", 46f, TextAlignmentOptions.Center);
-            Place(mapName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -326f), new Vector2(456f, 60f), new Vector2(0.5f, 1f));
-            var description = Dark(cardRect, "Description", "About the map", 25f, TextAlignmentOptions.Top, FontStyles.Normal);
-            Place(description.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -394f), new Vector2(430f, 140f), new Vector2(0.5f, 1f));
+            Place(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -208f), new Vector2(300f, 16f), new Vector2(0.5f, 1f));
+            var mapName = Dark(cardRect, "Name", "Map", 38f, TextAlignmentOptions.Center);
+            Place(mapName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -234f), new Vector2(316f, 56f), new Vector2(0.5f, 1f));
+            var description = Dark(cardRect, "Description", "About the map", 23f, TextAlignmentOptions.Top, FontStyles.Normal);
+            Place(description.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -298f), new Vector2(304f, 210f), new Vector2(0.5f, 1f));
             Set(menu, "_cardTemplate", card);
 
             var hint = Dark(body, "Hint", "Click a map to play it", 24f, TextAlignmentOptions.Right, FontStyles.Italic);

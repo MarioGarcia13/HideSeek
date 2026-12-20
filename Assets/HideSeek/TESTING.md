@@ -206,3 +206,27 @@ Edit-mode tests 28/28. Build starts with no errors.
 Not tested: how the jump-through feels to a person; bots don't use windows (they walk the doors as before).
 
 To redo on a map: open it, Tools > Hide and Seek > Make Windows Breakable In Open Scene (safe to run again).
+
+## Spiral Park run (2026-12-19)
+
+New map from Mario's sketch, 90 x 67 m: Tools > Hide and Seek > Build Spiral Park Map (replaces the whole scene). A curved avenue and a street meeting at a traffic-light T; the V-shaped bank (lobby, tellers, offices, staff room, vault, basement, tunnel under the street to a pump house); a fenced park with a pond, a statue you can step inside, a hedge maze with hollow hedges and a cellar; north of the avenue a parking lot with a booth, a gazebo lawn, restrooms with a hidden cupboard, a playground; a back alley with a storm drain. 38 doors, gates and hatches, 10 walk-through walls, 35 hiding spots, 15 breakable windows. Hiders start on the blue pad at the west edge; the Seeker starts in the ranger station (north-east).
+
+Play mode, scripted with real key presses:
+- All 35 hiding spots can be reached by bots from the hider pad and from the Seeker room.
+- Walk from the hider pad along the sidewalks and roads to the south exit.
+- Open park gate A with the use key and walk in. Step inside the statue pedestal.
+- Walk the hedge maze to the centre, down the hatch to the cellar, through its secret wall.
+- Bank: in through the glass doors, through the manager's secret wall, open the vault gate, down the vault stairs, through the tunnel, up into the pump house, out of its door.
+- Break a bank window and climb in. Restroom hidden cupboard. Alley manhole and the drain's secret wall. Out of the Seeker room gate.
+- A real round with bots: the Hider bots walk off to hide.
+
+Two copies (editor host + built friend), by IP, on Spiral Park:
+- Friend joins; both list the same 15 windows in the same order.
+- Host opens a hatch, friend sees it; friend opens the vault gate with the use key, host sees it.
+- Round starts on both.
+
+Edit-mode tests 28/28. Build starts with no errors.
+
+Found and fixed during the run: on the bank's turned stairs, the player's square box caught the floor slab, so the vault and pump house openings are longer than the stairs. The garden hatch was moved off the inner hedge.
+
+Not tested: how it feels to a person. Bots don't use windows. Traffic lights are not synced between players, so each PC shows its own cycle.

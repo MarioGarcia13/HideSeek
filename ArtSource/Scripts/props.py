@@ -2,7 +2,9 @@
 PPAL = {'white':'F4F2EC','cream':'E9DFC8','grey':'8E969F','grey_l':'C4C9CE','grey_d':'4A5058','black':'24262C','steel':'AEB8C0','wood':'A9744A',
  'wood_d':'6E4A30','wood_l':'CFA06E','teal':'3AA6A0','teal_d':'226F70','mint':'A9DCCB','blue':'3D74B8','blue_d':'274A7C','sky':'8CC4E8',
  'red':'C93A32','red_d':'8A2A28','orange':'EE8A35','yellow':'F0C043','green':'5E9E4B','green_d':'3B6E38','green_l':'93C25E','olive':'6B7444',
- 'olive_d':'474E2E','pink':'E79AA0','purple':'7C62A8','skin':'E8B08A','lamp':'FFF6C0','gold':'D2A43A','stone':'B7B1A4','stone_d':'8C867B'}
+ 'olive_d':'474E2E','pink':'E79AA0','purple':'7C62A8','skin':'E8B08A','lamp':'FFF6C0','gold':'D2A43A','stone':'B7B1A4','stone_d':'8C867B',
+ 'sand':'E6CF95','sign_green':'1F7A4A','paper':'F1EEE4','bronze':'8C6A3C','bronze_d':'5E4526','gold_l':'F2D06B','navy':'2A3552','rust':'94512E',
+ 'concrete':'B9B5AC','lens':'2E3036','brick':'B4553A'}
 PKEYS = list(PPAL); PTEX = ART + r"\Textures\T_Props_Palette.png"
 def uv_of(c):
     i = PKEYS.index(c); return ((i % 8 + .5) / 8, (i // 8 + .5) / 8)

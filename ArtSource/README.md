@@ -75,10 +75,13 @@ To change one: pick the action in Blender's Action Editor, edit, save, run `expo
 
 ## Props
 
-- Three sets, one `.blend` and one FBX each. Every object inside is its own mesh, named `PRP_Thing`.
+- Four sets, one `.blend` and one FBX each. Every object inside is its own mesh, named `PRP_Thing`.
 - All props use one palette picture, `T_Props_Palette.png`, and one material, `M_Props`.
 - Wall pieces (pictures, whiteboard, X-ray screen, eye chart) have their origin at the back. The surgery lamp's origin is at the ceiling.
 - `props.py` and `pb.py` in `ArtSource/Scripts` are the scripts that modelled them (they run after `kit.py`). Running them again overwrites the three `.blend` files, including changes made by hand.
+- `street.py` modelled `PRP_Street` (it borrows the helpers from `kit.py` and the top of `props.py`). Run it headless: `blender.exe -b --factory-startup --python ArtSource/Scripts/street.py`. It overwrites `PRP_Street.blend`, the FBX and the preview.
+- Colours added to the palette for the street set: sand, sign green, paper, bronze (two shades), light gold, navy, rust, concrete, lens grey, brick. The old cells did not move.
+- The traffic light's arm points to the viewer's right; the map builder mirrors it so the arm reaches over the lane from the right-hand kerb.
 
 ## Models
 
@@ -90,3 +93,4 @@ To change one: pick the action in Blender's Action Editor, edit, save, run `expo
 | `PRP_Medical` | Props | 15 objects. In the Medical Plaza map. |
 | `PRP_Office` | Props | 23 objects. In the Medical Plaza map. |
 | `PRP_Outdoor` | Props | 15 objects: cars, tank, fountain, porta-potty (2.2 m wide since 2026-12-16), trees. In the Medical Plaza map. |
+| `PRP_Street` | Props | 58 objects: dumpsters, bins, 7 kinds of litter, stop and street signs, traffic and street lights, hydrant, mailbox, bus stop, fences and gates (iron, picket, wood), gazebo, playground, statue, pond pieces, trees, bank furniture and vault door. In the Spiral Park map. |

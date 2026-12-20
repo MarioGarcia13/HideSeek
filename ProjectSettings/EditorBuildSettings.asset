@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/HideSeek/Scenes/HideSeek_SpiralPark.unity
+    guid: af08d3f4d2eba4048b209a5bda0aeae1
+  - enabled: 1
     path: Assets/HideSeek/Scenes/HideSeek_MainMenu.unity
     guid: aad508a898ccdaa4c8ffd9d192f5161e
   - enabled: 1
