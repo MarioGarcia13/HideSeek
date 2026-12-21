@@ -37,6 +37,7 @@ namespace Game.HideSeek.EditorTools
         private static readonly (string set, string material, string profile)[] DetailPropSets =
         {
             ("Street", Art + "/Materials/M_StreetToon.mat", StylesPath + "/ST_Street.asset"),
+            ("Outdoor", Art + "/Materials/M_OutdoorToon.mat", StylesPath + "/ST_Outdoor.asset"),
         };
 
         /// <summary>Models in the toon look, with their profile. Add a row when the next model is styled.</summary>

@@ -1,11 +1,12 @@
-"""High-detail prop set: the same props as street.py, rebuilt to the Written Style Bible in ArtSource/README.md
+"""High-detail prop sets: the same props as street.py (street) and props.py (outdoor), rebuilt to the Written Style Bible in ArtSource/README.md
 ("High detail pass", props), then baked and exported.
 
 Run from a command line (Blender 5.3), about ten minutes:
     blender -b --factory-startup --python ArtSource/Scripts/hd_props.py -- street [--report]
+    blender -b --factory-startup --python ArtSource/Scripts/hd_props.py -- outdoor [--report]
 
 What it does:
-- Builds the low-poly set first, exactly as street.py makes it, and exports it as PRP_<Set>_Collision.fbx: the game
+- Builds the low-poly set first, exactly as its own script makes it, and exports it as PRP_<Set>_Collision.fbx: the game
   keeps colliding with those shapes, so collisions (and physics cost) stay the same however fine the look gets.
 - Rebuilds every prop with HDProp: rounded, bevelled rims on every cylinder and disc, three-segment bevels on boxes,
   round parts with one edge every 3 cm, fan caps instead of n-gons, lumpy foliage and rocks, plus each prop's own
@@ -47,19 +48,28 @@ BEV_MAX = .03         # props bevel 22% of the smallest side like characters, bu
 SEG = 3
 SHARP_ANGLE = 38.0
 TEX_SIZE = 4096       # one atlas for the whole set
+TEX_SIZES = {}        # per set, where a smaller atlas still reaches the street set's density
 UV_MARGIN = .0008     # gap between islands, as a share of the atlas: about 3 px at 4096
 AO_FLOOR, CAVITY = .45, .35
 FACETED = {"Gazebo", "StopSign"}          # 8-sided shapes that are octagons on purpose (radius 30 cm or more)
-TIERS = (("Large", 6000, 3000, 1500), ("Medium", 2000, 1000, 500), ("Small", 600, 300, 0))
+TIERS = (("Large", 6000, 3000, 1500), ("Medium", 2000, 1000, 500), ("Small", 600, 300, 0), ("Huge", 12000, 6000, 3000))
 
 
 SLEEVES = {("TrafficCone", 'white')}   # stripes a few millimetres proud of the part they wrap
-LANDMARKS = {"Statue"}   # props the map is built around: large tier whatever their size
+LANDMARKS = {"Statue", "Fountain"}   # props the map is built around: large tier whatever their size
+# set name -> (function that builds it in street.py's namespace, short name for files, layout columns, spacing m)
+SETS = {"street": ("street", "Street", 9, 6.5), "outdoor": ("outdoor", "Outdoor", 5, 13.0)}
+# LOD0 held under the tier where many small closed parts (door handles, mirrors, grille slats) keep Unity's LOD1 and
+# LOD2 above half and a quarter: the five cars share one budget, so they stay alike
+BUDGET = {"Car_Red": 5000, "Car_Blue": 5000, "Car_White": 5000, "Car_Taxi": 5000, "Ambulance": 5000}
+NO_DETAIL = {"FountainWater"}   # keeps its own see-through water material: no detail maps, no atlas space
 
 
 def tier(dims, name=""):
     """Style Bible tiers by size: bounding box 3 m3 or more is large (gazebo, bridge, bus stop, tall lights),
-    longest side under 0.6 m is small (litter), the rest medium (bins, signs, fence panels)."""
+    longest side under 0.6 m is small (litter), the rest medium (bins, signs, fence panels). Longest side 8 m or more
+    is huge (the tank, the 12 m fountain): twice the large budget, the same density per metre as a car."""
+    if max(dims) >= 8.0: return TIERS[3]
     if dims.x * dims.y * dims.z >= 3.0 or name[4:] in LANDMARKS: return TIERS[0]
     if max(dims) < .6: return TIERS[2]
     return TIERS[1]
@@ -103,7 +113,12 @@ class HDProp(H["HDChar"]):
         s.edge = EDGE * 1.2 ** max(0, k - 3)              # ...then longer edges everywhere
 
     # ---- the same calls as props.P, at high detail
-    def b(s, col, x, y, z, sx, sy, sz, bev=.012, rot=None, taper=1.0): s.box("x", col, (x, y, z + sz / 2), (sx, sy, sz), bev, rot, taper)
+    def b(s, col, x, y, z, sx, sy, sz, bev=.012, rot=None, taper=1.0):
+        if s.name == "Tank" and col == 'white': return          # the turret star: x_tank draws a real one
+        if s.name == "Hedge":                                    # x_hedge models the leafy skin round a smaller core
+            if col == 'green': return
+            sx, sy, sz = 1.84, .56, .84
+        s.box("x", col, (x, y, z + sz / 2), (sx, sy, sz), bev, rot, taper)
     def cyl(s, col, x, y, z, r, h, n=10, r2=None): s.loft("x", col, T((x, y, z)), [(0, r, r), (h, r if r2 is None else r2, r if r2 is None else r2)], n)
     def rod(s, col, a, b, r=.02, n=6): s.cyl_ab(col, a, b, r, n)
 
@@ -222,7 +237,26 @@ class HDProp(H["HDChar"]):
             for j in range(ns): F.append((k * ns + j, k * ns + (j + 1) % ns, q * ns + (j + 1) % ns, q * ns + j))
         s._add(V, F, bone, color)
 
+    def revolve(s, color, r0, r1, z0, z1):
+        """A ring wall (r0..r1 thick, z0..z1 high) turned round the z axis, with rounded edges: props.py builds the
+        fountain's basin wall from 16 flat quads, which reads as a polygon at its size."""
+        off, segs = s.bevel_of(min(r1 - r0, z1 - z0)); prof = []
+        for (cr, cz, a0) in ((r1 - off, z0 + off, -90), (r1 - off, z1 - off, 0), (r0 + off, z1 - off, 90), (r0 + off, z0 + off, 180)):
+            for i in range(segs + 1):
+                a = math.radians(a0 + 90 * i / segs); prof.append((cr + off * math.cos(a), cz + off * math.sin(a)))
+        n2 = s.sides(16, r1); m = len(prof); V, F = [], []
+        for k in range(n2):
+            a = 2 * math.pi * k / n2
+            for r, z in prof: V.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+        for k in range(n2):
+            q = (k + 1) % n2
+            for j in range(m): F.append((k * m + j, q * m + j, q * m + (j + 1) % m, k * m + (j + 1) % m))
+        s.ringwall = True; out = s._add(V, F, "x", color); s.ringwall = False; return out
+
     def _add(s, verts, faces, bone, color):
+        if s.name == "Fountain" and len(verts) == 64 and not getattr(s, "ringwall", False):   # props.py's ringwall()
+            rs = [math.hypot(v.x, v.y) for v in verts]; zs = [v.z for v in verts]
+            return s.revolve(color, min(rs) / math.cos(math.pi / 16), max(rs), min(zs), max(zs))
         vs = [s.bm.verts.new(v) for v in verts]; u = S["uv_of"](color); ci = PKEYS.index(color)
         for f in faces:
             face = s.bm.faces.new([vs[i] for i in f]); face[s.surf] = ci; face[s.grain] = s.axis
@@ -247,8 +281,9 @@ class HDProp(H["HDChar"]):
 ORGANIC = {"Bush": (('green', 'green_l', 'green_d'), .09, 2.4, False), "TreeBig": (('green_l', 'green', 'olive'), .11, 1.5, False),
            "TreeAutumn": (('orange', 'yellow', 'red'), .09, 1.8, False), "PineTree": (('green_d',), .05, 2.6, True),
            "Rock": (('stone', 'stone_d'), .07, 3.0, False), "RockSmall": (('stone', 'stone_d'), .025, 6.0, False),
-           "Litter_Paper": (('paper',), .022, 26.0, False), "Litter_Bag": (('white',), .05, 9.0, False)}
-DENSE = {"TreeBig", "TreeAutumn"}               # crowns with rings close enough together to carry a second, smaller set of lumps
+           "Litter_Paper": (('paper',), .022, 26.0, False), "Litter_Bag": (('white',), .05, 9.0, False),
+           "Tree": (('green', 'green_l', 'green_d'), .1, 1.6, False), "Hedge": (('green', 'green_l'), .05, 3.5, False), "Planter": (('green', 'green_l', 'green_d'), .025, 9.0, False)}
+DENSE = {"TreeBig", "TreeAutumn", "Tree"}               # crowns with rings close enough together to carry a second, smaller set of lumps
 CRUMPLED = {"Litter_Paper", "Litter_Bag"}       # folds instead of lumps: sharp ridges between flat patches
 
 
@@ -579,6 +614,96 @@ def x_safe(c):
     for z in (.15, .55): c.cyl('grey', -.36, -.35, z, .022, .15, 8)
 
 
+# ---- outdoor set (positions from props.py) ------------------------------------------------------------------------
+CARS = {"Car_Red": ('red', 'red_d', False), "Car_Blue": ('blue', 'blue_d', False), "Car_White": ('white', 'grey', False),
+        "Car_Taxi": ('yellow', 'grey_d', False), "Ambulance": ('white', 'red', True)}
+
+
+def x_car(c):
+    body, dark, van = CARS[c.name]
+    seams, handles, mirror_y = ((-.98, .05), (-.1,), -1.5) if van else ((-.97, .2, 1.0), (.06, .86), -.95)   # clear of the arches
+    for sx in (-1, 1):
+        for y in seams: c.b(dark, sx * .932, y, .46, .006, .014, .36, .0015)                       # door shut lines
+        for y in handles: c.b('grey_l', sx * .94, y, .72, .016, .14, .03, .006)                     # door handles
+        c.rod(body, (sx * .9, mirror_y, .84), (sx * 1.0, mirror_y + .03, .9), .015)              # mirror arm and head
+        c.b(body, sx * 1.04, mirror_y + .04, .86, .07, .05, .1, .015); c.b('sky', sx * 1.04, mirror_y + .07, .875, .05, .006, .07, .002)
+        for y in (-1.45, 1.45):                                                                      # wheel arch lip
+            arch = [(sx * .945, y + .43 * math.cos(a), .34 + .43 * math.sin(a)) for a in [math.radians(14 + 152 * i / 10) for i in range(11)]]
+            c.tube("x", dark, arch, .028, 3)
+        for y in (-1.45, 1.45):                                                                      # hub cap: one part, so the LODs can thin it
+            c.cyl_ab('grey_d', (sx * .99, y, .34), (sx * 1.012, y, .34), .065, 10)
+    for z in (.58, .63, .68): c.b('grey_d', 0, -2.36, z, .72, .012, .022, .004)                        # grille slats
+    c.b('white', 0, -2.39, .37, .4, .01, .11, .003)                                                  # front plate
+    if van:
+        c.b(dark, 0, 2.003, .86, .012, .006, 1.0, .0015)                                              # rear doors
+        for x in (-.12, .12): c.b('grey_l', x, 2.01, 1.25, .1, .016, .03, .006)
+    else:
+        for x in (-.32, .32): c.rod('grey_d', (x - .28, -1.04, .86), (x + .2, -1.0, .875), .008)    # wipers
+
+
+def star(c, col, centre, normal, R_=.15, r=.06, depth=.004):
+    """A flat five-pointed star (painted marking) facing `normal`: fan-triangulated, closed."""
+    n = Vector(normal).normalized(); u = (Vector((0, 0, 1)) - n * n.z).normalized(); v = n.cross(u); c0 = Vector(centre)
+    ring = [(R_ if i % 2 == 0 else r) * (math.cos(math.pi / 2 + i * math.pi / 5) * v + math.sin(math.pi / 2 + i * math.pi / 5) * u) for i in range(10)]
+    f, b = c0 + n * depth, c0 - n * .006
+    V = [f, b] + [f + p for p in ring] + [b + p for p in ring]
+    F = [(0, 2 + i, 2 + (i + 1) % 10) for i in range(10)] + [(1, 12 + (i + 1) % 10, 12 + i) for i in range(10)]
+    F += [(2 + i, 12 + i, 12 + (i + 1) % 10, 2 + (i + 1) % 10) for i in range(10)]
+    c._add(V, F, "x", col)
+
+
+def x_tank(c):
+    for x in (-1, 1): star(c, 'white', (x * 1.07, .3, 1.72), (x, 0, .3))     # replaces props.py's five cubes
+    for k in range(8):                                                                               # hatch ring bolts
+        a = k * math.pi / 4; c.bolt(-.4 + .29 * math.cos(a), .5 + .29 * math.sin(a), 2.2, .014, 'olive_d', '+z')
+    for x in (-1, 1):
+        for k in range(6): c.bolt(x * 1.65, -2.25 + k * .9, 1.32, .014, 'olive_d', '+x' if x > 0 else '-x')    # skirt bolts
+        c.collar('grey_d', (x * .75, -2.98, .72), .06, .015, axis='x')                                  # tow loops
+        c.cyl_ab('grey_d', (x * .6, 2.88, .95), (x * .6, 3.04, .95), .06)                               # exhausts
+    for k in range(5): c.b('olive_d', 0, 2.0 + k * .13, 1.46, .9, .05, .02, .006)                       # engine deck grille
+
+
+def x_fountain(c):
+    c.collar('stone_d', (0, 0, 1.2), .5, .02); c.collar('stone_d', (0, 0, 2.05), .31, .015)
+
+
+def x_potty(c):
+    c.b('white', 0, -1.104, 2.385, .32, .01, .09, .003); c.b('green', .38, -1.104, 2.39, .1, .01, .05, .002)   # WC plate, vacant sign
+    c.cyl('grey_d', .55, .55, 3.0, .1, .04, 10)                                                      # vent cap
+    for x in (-1, 1):
+        for y in (-1, 1): c.bolt(x * 1.0, y * 1.0, 2.6, .014, 'grey_d', '+z')
+
+
+def x_bench(c):
+    for x in (-.7, .7):
+        for y in (-.12, .06): c.bolt(x, y, .47, .01, 'grey_d', '+z')
+
+
+def x_lamppost(c):
+    c.cyl('grey_d', 0, 0, 0, .24, .03, 12)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2; c.bolt(.19 * math.cos(a), .19 * math.sin(a), .03, .014, 'grey', '+z')
+    c.collar('grey', (0, 0, .31), .07, .012); c.collar('grey', (0, 0, 3.68), .056, .012)
+    for x in (-1, 1):
+        for y in (-1, 1): c.rod('grey_d', (x * .135, y * .135, 3.75), (x * .135, y * .135, 4.11), .012)   # lamp cage
+    c.ball('grey_d', 0, 0, 4.22, .05)
+
+
+def x_tree(c):
+    c.ball('wood_d', 0, 0, .04, .25, .25, .11); c.limb('x', 'wood_d', (0, 0, 1.5), (-.55, .3, 2.25), .07, .045, 6)
+
+
+def x_hedge(c):     # clipped but not perfectly: four lumpy masses round a dark core, a few tufts on top
+    for k in range(4):
+        j = (.02, -.03, .03, -.01)[k]
+        c.ball('green', -.7 + k * .467, j, .5, .36 + abs(j), .38, .5 + j, 6, 4)
+    for k in range(3): c.ball('green_l', -.5 + k * .5, (.04, -.05, .02)[k], .9, .28, .26, .12, 6, 4)
+
+
+def x_parkingstop(c):
+    for x in (-.6, .6): c.bolt(x, 0, .12, .02, 'grey_d', '+z')
+
+
 EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recyclebin, "Litter_Can": x_can, "Litter_Bottle": x_bottle,
           "Litter_Cup": x_cup, "Litter_Pizza": x_pizza, "StopSign": x_stopsign, "StreetSign": x_streetsign, "TrafficLight": x_trafficlight,
           "StreetLight": x_streetlight, "FireHydrant": x_hydrant, "Mailbox": x_mailbox, "Bollard": x_bollard, "TrafficCone": x_cone,
@@ -589,10 +714,12 @@ EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recycl
           "TreeBig": x_treebig, "TreeAutumn": x_treeautumn, "FenceIron": x_fenceiron, "FencePicket": x_post_caps('white', .01),
           "FenceWood": x_post_caps('wood_d', .02), "GateIron": x_gate('black'), "GatePicket": x_gate('white'),
           "GateWood": x_gate('wood_d', False), "BankCounter": x_bankcounter, "ATM": x_atm, "VaultDoor": x_vault,
-          "SafeDeposit": x_safedeposit, "CashCart": x_cashcart, "Stanchion": x_stanchion, "Flagpole": x_flagpole, "Safe": x_safe}
+          "SafeDeposit": x_safedeposit, "CashCart": x_cashcart, "Stanchion": x_stanchion, "Flagpole": x_flagpole, "Safe": x_safe,
+          **{n: x_car for n in CARS}, "Tank": x_tank, "Fountain": x_fountain, "Potty": x_potty, "Bench": x_bench,
+          "LampPost": x_lamppost, "Tree": x_tree, "Hedge": x_hedge, "ParkingStop": x_parkingstop}
 
 # ---- surfaces: tertiary pattern and roughness per palette cell, with per-prop exceptions --------------------------
-PATTERNS = ["none", "paint", "wood", "foliage", "stone", "metal", "bronze", "paper", "rubber", "sand", "iron", "shingle"]
+PATTERNS = ["none", "paint", "wood", "foliage", "stone", "metal", "bronze", "paper", "rubber", "sand", "iron", "shingle", "masonry"]
 CELL = {'white': ("paint", .55), 'cream': ("paint", .7), 'grey': ("paint", .55), 'grey_l': ("paint", .5), 'grey_d': ("paint", .6),
         'black': ("iron", .6), 'steel': ("metal", .35), 'wood': ("wood", .82), 'wood_d': ("wood", .84), 'wood_l': ("wood", .8),
         'teal': ("paint", .55), 'teal_d': ("paint", .6), 'mint': ("paint", .6), 'blue': ("paint", .5), 'blue_d': ("paint", .55),
@@ -614,7 +741,15 @@ OBJECT_CELL = {("Dumpster", 'green_d'): ("paint", .6), ("Dumpster", 'green'): ("
                ("BankCounter", 'stone'): ("stone", .3), ("SandToys", 'red'): ("rubber", .45), ("SandToys", 'blue'): ("rubber", .45),
                ("SpringRider", 'yellow'): ("rubber", .5), ("Reeds", 'green'): ("paint", .85), ("Reeds", 'green_d'): ("paint", .85),
                ("TreeAutumn", 'orange'): ("foliage", .9), ("TreeAutumn", 'yellow'): ("foliage", .9), ("TreeAutumn", 'red'): ("foliage", .9),
-               ("Reeds", 'olive'): ("paint", .85), ("LilyPad", 'pink'): ("paint", .75)}
+               ("Reeds", 'olive'): ("paint", .85), ("LilyPad", 'pink'): ("paint", .75),
+               ("Car_Red", 'black'): ("rubber", .85), ("Car_Red", 'grey_l'): ("metal", .35), ("Car_Red", 'grey_d'): ("rubber", .7),
+               ("Car_Blue", 'black'): ("rubber", .85), ("Car_Blue", 'grey_l'): ("metal", .35), ("Car_Blue", 'grey_d'): ("rubber", .7),
+               ("Car_White", 'black'): ("rubber", .85), ("Car_White", 'grey_l'): ("metal", .35), ("Car_White", 'grey_d'): ("rubber", .7),
+               ("Car_Taxi", 'black'): ("rubber", .85), ("Car_Taxi", 'grey_l'): ("metal", .35), ("Car_Taxi", 'grey_d'): ("rubber", .7),
+               ("Ambulance", 'black'): ("rubber", .85), ("Ambulance", 'grey_l'): ("metal", .35), ("Ambulance", 'grey_d'): ("rubber", .7),
+               ("Tank", 'olive'): ("paint", .78), ("Tank", 'olive_d'): ("paint", .8), ("Tank", 'black'): ("iron", .75),
+               ("Potty", 'blue'): ("rubber", .6), ("Potty", 'blue_d'): ("rubber", .62), ("Fountain", 'white'): ("stone", .5), ("Fountain", 'stone'): ("masonry", .9),
+               ("Bench", 'grey_d'): ("iron", .7), ("LampPost", 'grey_d'): ("iron", .65), ("ParkingStop", 'yellow'): ("paint", .75)}
 
 
 def tag_surfaces(ob):
@@ -663,13 +798,22 @@ def bake_material(target_image):
             sel = math_('COMPARE', grain, float(i), c=.25)
             v = math_('MULTIPLY', w, sel); acc = v if acc is None else math_('ADD', acc, v)
         return acc
+    def masonry():   # dressed stone blocks round a round wall: 60 cm long, 27 cm courses, 1.5 cm joints, stone noise on top
+        xyz = nt.nodes.new('ShaderNodeSeparateXYZ'); L.new(coord.outputs['Object'], xyz.inputs[0])
+        r = math_('SQRT', math_('ADD', math_('MULTIPLY', xyz.outputs[0], xyz.outputs[0]), math_('MULTIPLY', xyz.outputs[1], xyz.outputs[1])))
+        uv = nt.nodes.new('ShaderNodeCombineXYZ'); L.new(math_('MULTIPLY', math_('ARCTAN2', xyz.outputs[1], xyz.outputs[0]), r), uv.inputs[0]); L.new(xyz.outputs[2], uv.inputs[1])
+        br = nt.nodes.new('ShaderNodeTexBrick'); L.new(uv.outputs[0], br.inputs['Vector'])
+        for k, v in (("Scale", 1.0), ("Mortar Size", .015), ("Mortar Smooth", .3), ("Brick Width", .6), ("Row Height", .27)): br.inputs[k].default_value = v
+        br.offset = .5; br.squash = 1.0
+        return math_('ADD', math_('SUBTRACT', 1.0, br.outputs['Fac']), math_('MULTIPLY', noise(10.0, 4.0), .3))
     # (pattern, strength, the pattern's average): features 2 cm or more, at least 2 texels at the set's density
     make = {"paint": (lambda: noise(40.0, 1.0), .1, .5), "wood": (wood, .45, .5), "foliage": (lambda: math_('ADD', voronoi(10.0), math_('MULTIPLY', voronoi(24.0), .4)), 1.6, .7),
             "stone": (lambda: math_('ADD', noise(10.0, 4.0), math_('MULTIPLY', noise(35.0, 2.0), .5)), .5, .75),
             "metal": (lambda: noise(30.0, 1.0), .06, .5), "bronze": (lambda: voronoi(30.0), .3, .5),
             "paper": (lambda: noise(45.0, 3.0), .2, .5), "rubber": (lambda: noise(50.0, 1.0), .12, .5),
             "sand": (lambda: noise(55.0, 2.0), .5, .5), "iron": (lambda: noise(35.0, 2.0), .22, .5),
-            "shingle": (lambda: tex('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z', wave_profile='SAW', Scale=11.0).outputs['Fac'], .6, .5)}
+            "shingle": (lambda: tex('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z', wave_profile='SAW', Scale=11.0).outputs['Fac'], .6, .5),
+            "masonry": (masonry, .7, .8)}
     height = None
     for name, (fn, k, centre) in make.items():
         sel = math_('COMPARE', pat, float(PATTERNS.index(name)), c=.25)
@@ -694,10 +838,10 @@ def tris(ob): return sum(len(p.vertices) - 2 for p in ob.data.polygons)
 def build_hd():
     """Builds every prop, then rebuilds the ones over their tier budget coarser until all fit."""
     for it in range(20):
-        S["clean"](); HDProp.ALL = []; S["P"] = HDProp; S["street"]()
+        S["clean"](); HDProp.ALL = []; S["P"] = HDProp; S[SET[0]]()
         over = []
         for o in HDProp.ALL:
-            budget = tier(o.dimensions, o.name)[1]
+            budget = min(tier(o.dimensions, o.name)[1], BUDGET.get(o.name[4:], 1 << 30))
             if tris(o) > budget: over.append(o.name); HDProp.coarse[o.name[4:]] = HDProp.coarse.get(o.name[4:], 0) + 1
         if not over: return HDProp.ALL
         print(f"HD props over budget (pass {it}): {[(n, tris(bpy.data.objects[n])) for n in over]}")
@@ -705,19 +849,21 @@ def build_hd():
 
 
 def build_collision():
-    """The low-poly set exactly as street.py builds it, renamed _Collision and exported on its own."""
-    S["clean"](); S["P"] = LowP; LowP.ALL = []; S["street"]()
-    col = bpy.data.collections.new("PRP_Street_Collision"); bpy.context.scene.collection.children.link(col)
+    """The low-poly set exactly as its own script builds it, renamed _Collision and exported on its own."""
+    S["clean"](); S["P"] = LowP; LowP.ALL = []; S[SET[0]]()
+    col = bpy.data.collections.new(f"PRP_{SET[1]}_Collision"); bpy.context.scene.collection.children.link(col)
     for i, o in enumerate(LowP.ALL):
-        col.objects.link(o); o.name = o.data.name = o.name + "_Collision"; o.location = ((i % 9) * 6.5, -(i // 9) * 6.5, 0)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "Props", "PRP_Street_Collision.blend"))
+        col.objects.link(o); o.name = o.data.name = o.name + "_Collision"; o.location = ((i % SET[2]) * SET[3], -(i // SET[2]) * SET[3], 0)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "Props", f"PRP_{SET[1]}_Collision.blend"))
     exp = {"__name__": "export"}; exec(compile(open(os.path.join(HERE, "export_to_unity.py"), encoding="utf-8").read(), "export_to_unity.py", "exec"), exp)
     exp["export_to_unity"]()
 
 
-def layout(objs, spacing=6.5, cols=9):
-    col = bpy.data.collections.new("PRP_Street"); bpy.context.scene.collection.children.link(col)
+def layout(objs):
+    col = bpy.data.collections.new(f"PRP_{SET[1]}"); bpy.context.scene.collection.children.link(col); cols, spacing = SET[2], SET[3]
     for i, o in enumerate(objs): col.objects.link(o); o.location = ((i % cols) * spacing, -(i // cols) * spacing, 0)
+    water = next((o for o in objs if o.name == "PRP_FountainWater"), None)
+    if water: water.location = bpy.data.objects["PRP_Fountain"].location             # as in the maps: inside its basin
 
 
 def hidden_faces(ob):
@@ -725,7 +871,9 @@ def hidden_faces(ob):
     against another part of the same prop (a post's foot in the floor, the gazebo's ceiling under its roof, a sticker's
     back). A face is hidden when its centre and points near each corner all are: inside a part (the first surface
     straight out is a back face) or covered within 1 cm."""
-    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); tree = BVHTree.FromBMesh(bm)
+    me = ob.data
+    if ob.name[4:] in NO_DETAIL: return set(range(len(me.polygons)))
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); tree = BVHTree.FromBMesh(bm)
     out = set()
     for f in bm.faces:
         n = f.normal
@@ -761,6 +909,7 @@ def texel_density(objs, hidden):
     """Pixels per metre on every seen face of the set: median, 10th and 90th percentile (area weighted)."""
     samples = []
     for o in objs:
+        if "Detail" not in o.data.uv_layers: continue          # NO_DETAIL props
         me = o.data; uv = me.uv_layers["Detail"].data
         for f in me.polygons:
             if f.index in hidden[o.name] or f.area < 1e-8: continue
@@ -811,7 +960,8 @@ def report(objs):
 
 
 def main(which, report_only=False):
-    assert which == "street", "only the street set so far"
+    global SET, TEX_SIZE
+    SET = SETS[which]; TEX_SIZE = TEX_SIZES.get(which, TEX_SIZE)
     if not report_only: build_collision()
     objs = build_hd(); layout(objs)
     if report_only: report(objs); return
@@ -819,11 +969,11 @@ def main(which, report_only=False):
     hidden = {o.name: hidden_faces(o) for o in objs}
     seen = sum(f.area for o in objs for f in o.data.polygons if f.index not in hidden[o.name])
     print(f"Surface: {sum(f.area for o in objs for f in o.data.polygons):.0f} m2, seen {seen:.0f} m2")
-    unwrap_detail(objs, hidden); report(objs)
+    unwrap_detail([o for o in objs if o.name[4:] not in NO_DETAIL], hidden); report(objs)
     d = texel_density(objs, hidden); print(f"Texel density px/m: median {d[.5]:.0f}, 10% {d[.1]:.0f}, 90% {d[.9]:.0f}")
-    bake(objs, "Street")
+    bake([o for o in objs if "Detail" in o.data.uv_layers], SET[1])
     for o in objs: o.data.uv_layers["UVMap"].active_render = True; o.data.uv_layers.active = o.data.uv_layers["UVMap"]
-    blend = os.path.join(SRC, "Props", "PRP_Street.blend"); bpy.ops.wm.save_as_mainfile(filepath=blend)
+    blend = os.path.join(SRC, "Props", f"PRP_{SET[1]}.blend"); bpy.ops.wm.save_as_mainfile(filepath=blend)
     exp = {"__name__": "export"}; exec(compile(open(os.path.join(HERE, "export_to_unity.py"), encoding="utf-8").read(), "export_to_unity.py", "exec"), exp)
     exp["export_to_unity"]()
     try:   # preview, the same framing as street.py
@@ -832,8 +982,8 @@ def main(which, report_only=False):
             if o.name == "PreviewFloor": o.scale = (30, 30, 1)
             if o.type == 'LIGHT': o.hide_render = True
         sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN')); sun.data.energy = 3; sun.rotation_euler = (.7, .2, -.5); bpy.data.collections["_Preview"].objects.link(sun)
-        cols, sp = 9, 6.5; rows = (len(objs) - 1) // cols + 1; cx, cy = (cols - 1) * sp / 2, -(rows - 1) * sp / 2; cam.data.lens = 50; w = max(cols * sp, rows * sp * 1.5); cam.data.clip_end = 500
-        S["shoot"](cam, os.path.join(SRC, "Previews", "PRP_Street_HD.png"), 0, (1800, 1000), w * 1.1, 0, w * .62, (cx, cy))
+        cols, sp = SET[2], SET[3]; rows = (len(objs) - 1) // cols + 1; cx, cy = (cols - 1) * sp / 2, -(rows - 1) * sp / 2; cam.data.lens = 50; w = max(cols * sp, rows * sp * 1.5); cam.data.clip_end = 500
+        S["shoot"](cam, os.path.join(SRC, "Previews", f"PRP_{SET[1]}_HD.png"), 0, (1800, 1000), w * 1.1, 0, w * .62, (cx, cy))
     except Exception as e:
         print("preview skipped:", e)
     bpy.ops.wm.save_as_mainfile(filepath=blend)

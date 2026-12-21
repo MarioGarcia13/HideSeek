@@ -429,3 +429,38 @@ Fairness, Hider beside props at seven spots, four sides, old / new: 85.1 / 85.9,
 Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: 0 errors, 0 warnings; the Spiral Park build starts with a clean log.
 
 Not tested: by a person playing; online; a match inside a player build; GPU time.
+
+## High detail pass, model 4: outdoor props (2026-12-21)
+
+`ArtSource/Scripts/hd_props.py -- outdoor` rebuilt the 15 props of `PRP_Outdoor` (cars, ambulance, tank, fountain and its water, porta-potty, bench, lamp post, tree, hedge, planter, parking stop), baked `T_Outdoor_Normal` and `T_Outdoor_Mask` (4096) and exported `PRP_Outdoor_Collision.fbx`, the old low-poly shapes. Backup of the old set, script and both scenes: scratchpad/hd_backup_m4.
+
+Mesh: 62,186 triangles (was 13,908), 0 n-gons, 0 non-manifold edges, every prop inside its tier. New huge tier for props 8 m or longer (tank 9,624, fountain 8,220, water 6,784, against 12,000). Mesh LODs: cars 2,950 / 1,536, ambulance 3,134 / 1,600 (against 3,000 / 1,500), tank 6,210 / 3,136 (against 6,000 / 3,000), all within 7%. Atlas density 108 px/m, 80% between 99 and 111 (street set: 112).
+
+Both maps patched in place: Medical Plaza 55 props on `M_OutdoorToon` (the fountain water keeps `MP_Water`), 37 mesh colliders on the low-poly twin; Spiral Park 60 props, 42 colliders. None of them Batching Static. All 15 collision meshes match the old meshes.
+
+Found and fixed:
+- Tank and fountain could not fit 6,000 at any coarseness: 80 modelled masonry joints alone cost about 8,000 triangles. The joints are baked now (pattern "masonry"), and props 8 m or longer get the huge tier.
+- The hedge was two boxes and stayed one with lumps added on top (they read as stripes); it is four lumpy masses round a darker core now.
+- The tank's star was five cubes; it is a flat five-pointed star.
+- First hookup: car LOD1 and LOD2 were up to 28% over (20 wheel nuts per car that Unity cannot thin). One hub cap per wheel instead, cars held at 5,000 at LOD0, fewer skirt bolts on the tank.
+
+Performance, play mode, same editor session, old props / new props (main thread frame is the CPU main-thread frame time):
+
+| View | Vertices | SetPass | Main thread frame |
+|---|---|---|---|
+| Medical: fountain | 196k / 299k | 24 / 31 | 1.39 / 1.52 ms |
+| Medical: tank | 470k / 611k | 32 / 36 | 1.45 / 1.54 ms |
+| Medical: parking | 178k / 316k | 25 / 29 | 1.32 / 1.36 ms |
+| Medical: long | 2,512k / 2,822k | 70 / 77 | 2.28 / 2.46 ms |
+| Park: parking | 825k / 1,169k | 33 / 33 | 1.36 / 1.44 ms |
+| Park: second lot | 1,426k / 1,621k | 57 / 57 | 1.49 / 1.53 ms |
+| Park: gazebo | 1,057k / 1,357k | 39 / 39 | 1.40 / 1.39 ms |
+| Park: long | 3,084k / 3,449k | 83 / 85 | 1.92 / 1.98 ms |
+
+Medical Plaza's extra SetPass calls are the second prop material (`M_OutdoorToon` beside `M_PropsToon`). GPU time not measured. GC 0 bytes, SRP Batcher compatible, Hider mesh hash unchanged.
+
+Fairness, Hider beside outdoor props at seven spots per map, four sides, old / new. Medical Plaza: 79.2 / 79.2, 77.0 / 77.3, 69.7 / 69.7, 59.1 / 59.6, 62.9 / 62.8, 53.6 / 53.6, 79.4 / 79.3. Spiral Park: 102.3 / 100.8, 104.6 / 103.4, 79.4 / 78.3, 77.4 / 77.4, 77.4 / 77.4, 62.5 / 62.5, 114.4 / 114.2. Largest change 1.5%. Around the Hider: within 2.5% everywhere except beside the parked cars in Spiral Park, 4 to 5% darker (117.0 / 111.0, 132.7 / 127.0). The new meshes with the old material read 111.8 there, so 0.7% is the shading and the rest the new dark trim (wheel-arch lips, hub caps, door lines).
+
+Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log.
+
+Not tested: by a person playing; online; a match inside a player build; GPU time.
