@@ -272,7 +272,7 @@ def street():
     c = P("Safe"); c.b('grey_d', 0, 0, 0, .7, .7, .8, .03); disc(c, 'grey_l', -.1, -.36, .45, .1, .02, 10); c.b('gold', .2, -.37, .4, .04, .03, .14, .0); c.done()
 
 
-if __name__ == "__main__" or True:
+if __name__ == "__main__":                       # hd_props.py loads this file for street() alone
     clean(); P.ALL = []; street()
     col = bpy.data.collections.new("PRP_Street"); bpy.context.scene.collection.children.link(col)
     cols, sp = 9, 6.5

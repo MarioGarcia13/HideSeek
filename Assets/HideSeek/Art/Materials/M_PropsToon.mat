@@ -27,11 +27,23 @@ Material:
         m_Texture: {fileID: 2800000, guid: abba3e71797e884499de43e93415c642, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DetailMaskMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AdditionalLightStrength: 0.5
     - _AmbientStrength: 0.55
     - _Cutoff: 0.5
+    - _DetailMaps: 0
+    - _DetailNormalStrength: 0
+    - _DetailOcclusion: 0
+    - _EdgeHighlight: 0
     - _FormShading: 0.75
     - _GlowStrength: 1.2
     - _LampShadeNeutral: 1
@@ -42,6 +54,7 @@ Material:
     - _RimSoftness: 0.05
     - _RimStrength: 0.18
     - _RimThreshold: 0.8
+    - _RoughnessResponse: 0
     - _Saturation: 1.15
     - _SmoothShading: 0.25
     - _SpecSize: 0.02

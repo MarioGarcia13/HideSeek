@@ -396,3 +396,36 @@ First person (Arena, play mode): Seeker mitts, cuffs and sleeves in the catch sw
 Play-mode stats in the Arena view match Model 1 exactly (SetPass 96, the same vertex counts). GC 0 bytes with the Seeker profile; SRP Batcher compatible. Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: 0 errors, 0 warnings. Both start with a clean log.
 
 Not tested: by a person playing; online; a match inside a player build; the Arena player build.
+
+## High detail pass, model 3: street props (2026-12-21)
+
+`ArtSource/Scripts/hd_props.py -- street` rebuilt the 58 props of `PRP_Street`, baked `T_Street_Normal` and `T_Street_Mask` (4096) and exported `PRP_Street_Collision.fbx`, the old low-poly shapes. Backup of the old set, scene and profile: scratchpad/hd_backup_m3.
+
+Mesh: 112,962 triangles (was 33,594), 0 n-gons, 0 non-manifold edges. Every prop is inside its tier at LOD0 (6,000 / 2,000 / 600). Unity thins small closed parts badly, so some LOD1 and LOD2 land over their target (trash can 1,080 / 642 against 1,000 / 500, dumpster LOD2 1,314 inside its 1,500). Atlas density 112 px/m, 80% between 107 and 116.
+
+Spiral Park patched in place: 406 props on `M_StreetToon`, 94 mesh colliders on the low-poly twin. All 58 collision meshes match the old meshes in bounds and triangle count. Saving the scene also wrote Unity's default light component on some lights (no visible change).
+
+Found and fixed:
+- First bake used only 21% of the atlas (66 px/m): the margin was scaled with the islands. Faces nobody sees no longer take space.
+- The autumn crown had a paint finish and shone like plastic; it is foliage now. Leaves were too faint; the pattern is larger and stronger.
+- Bags and paper balls came out smooth; they fold along ridges now. The cone's stripe sank into the cone. The ducks' heads floated clear of their bodies (they did before too).
+- Mesh LODs never switched: static batching merges props at full detail. Props with LODs are no longer Batching Static. Pushing the LODs further hid the gazebo's railing up close, so the threshold stays at Unity's 1 pixel.
+
+Performance, Spiral Park in play mode, same editor session, old props / new props:
+
+| View | Vertices | SetPass | Main thread frame |
+|---|---|---|---|
+| Gazebo | 943k / 1,057k | 32 / 39 | 2.84 / 3.04 ms |
+| Bus stop | 504k / 626k | 26 / 36 | 2.84 / 3.12 ms |
+| Playground | 601k / 738k | 32 / 39 | 2.89 / 2.78 ms |
+| Bank | 625k / 767k | 34 / 50 | 3.15 / 3.16 ms |
+| Pond | 948k / 1,191k | 27 / 41 | 2.96 / 3.10 ms |
+| Maze | 2,492k / 3,084k | 69 / 83 | 3.36 / 3.53 ms |
+
+GPU time was not measured (the counter reads 0.04 ms in the editor). GC 0 bytes, SRP Batcher compatible, Hider mesh hash unchanged.
+
+Fairness, Hider beside props at seven spots, four sides, old / new: 85.1 / 85.9, 91.9 / 91.7, 77.4 / 77.4, 87.7 / 85.7, 86.6 / 87.3, 65.2 / 65.3, 82.4 / 82.5 (largest change 2.3%). The pixels around the Hider changed by at most 2.6%.
+
+Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: 0 errors, 0 warnings; the Spiral Park build starts with a clean log.
+
+Not tested: by a person playing; online; a match inside a player build; GPU time.

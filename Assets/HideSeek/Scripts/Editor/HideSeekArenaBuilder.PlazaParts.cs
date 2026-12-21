@@ -246,15 +246,19 @@ namespace Game.HideSeek.EditorTools
             go.AddComponent<MeshRenderer>().sharedMaterial = PropMaterialFor(mesh);
             if (solid)
             {
+                var shape = CollisionMeshFor(mesh);              // high-detail sets collide with their low-poly twin
+                if (shape == null) shape = mesh;
                 if (BoxShaped.Contains(name))
                 {
                     var box = go.AddComponent<BoxCollider>();
-                    box.center = mesh.bounds.center;
-                    box.size = mesh.bounds.size;
+                    box.center = shape.bounds.center;
+                    box.size = shape.bounds.size;
                 }
-                else go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                else go.AddComponent<MeshCollider>().sharedMesh = shape;
             }
-            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            var flags = StaticEditorFlags.OccludeeStatic;
+            if (BatchesStatically(mesh)) flags |= StaticEditorFlags.BatchingStatic;
+            GameObjectUtility.SetStaticEditorFlags(go, flags);
             return go;
         }
 

@@ -82,7 +82,7 @@ To change one: pick the action in Blender's Action Editor, edit, save, run `expo
 - All props use one palette picture, `T_Props_Palette.png`, and one material, `M_Props`.
 - Wall pieces (pictures, whiteboard, X-ray screen, eye chart) have their origin at the back. The surgery lamp's origin is at the ceiling.
 - `props.py` and `pb.py` in `ArtSource/Scripts` are the scripts that modelled them (they run after `kit.py`). Running them again overwrites the three `.blend` files, including changes made by hand.
-- `street.py` modelled `PRP_Street` (it borrows the helpers from `kit.py` and the top of `props.py`). Run it headless: `blender.exe -b --factory-startup --python ArtSource/Scripts/street.py`. It overwrites `PRP_Street.blend`, the FBX and the preview.
+- `street.py` modelled `PRP_Street` (it borrows the helpers from `kit.py` and the top of `props.py`). Run it headless: `blender.exe -b --factory-startup --python ArtSource/Scripts/street.py`. It overwrites `PRP_Street.blend`, the FBX and the preview. **Since the high detail pass, use `hd_props.py -- street` instead:** running `street.py` on its own would put the low-poly set back over the detailed one.
 - Colours added to the palette for the street set: sand, sign green, paper, bronze (two shades), light gold, navy, rust, concrete, lens grey, brick. The old cells did not move.
 - The traffic light's arm points to the viewer's right; the map builder mirrors it so the arm reaches over the lane from the right-hand kerb.
 
@@ -138,6 +138,14 @@ Add `--report` after the name to build and print the counts without baking or wr
 
 It overwrites `Characters/CHR_<Name>.blend`, the FBX, `Textures/T_<Name>_Normal.png` and `T_<Name>_Mask.png`, and the previews `Previews/CHR_<Name>_HD.png` and `_HD_Back.png`. It reads the shared palette and never writes it (Blender saves the glowing lamp cell as opaque black, which turns off the Seeker's torch). In Unity, list the FBX in `ToonModelImport.HighDetailModels` and put the two maps on the model's `ST_` profile (Surface detail).
 
+Prop sets go through `Scripts/hd_props.py`, which rebuilds the set from its own script (`street.py`) with finer geometry and each prop's secondary details (`EXTRAS`), bakes one atlas for the whole set and exports (about 7 minutes):
+
+```
+blender.exe -b --factory-startup --python ArtSource/Scripts/hd_props.py -- street
+```
+
+It overwrites `Props/PRP_Street.blend`, the FBX, `Textures/T_Street_Normal.png` and `T_Street_Mask.png` (4096) and `Previews/PRP_Street_HD.png`. It also writes `Props/PRP_Street_Collision.blend` and `PRP_Street_Collision.fbx`: the low-poly props exactly as `street.py` makes them, named `PRP_<Name>_Collision`. The game collides with those, so collisions and physics cost stay what they were. In Unity the set has its own material and profile (`M_StreetToon`, `ST_Street`), listed in `DetailPropSets` in `HideSeekArenaBuilder.Toon.cs`; Tools > Hide and Seek > Apply Toon Look In Open Scene moves a map's props and colliders over.
+
 ### Written Style Bible
 
 **Mood.** A cheeky party game in small-town streets and a clinic. Characters are chunky toys: big hooded heads, short limbs, soft padded shapes, like vinyl figures dressed in real fabric. Readable before detailed: the silhouette and the two-tone light carry the character, detail rewards a close look and never competes with them.
@@ -174,13 +182,25 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 
 **Fairness.** After a model changes, its brightness in sun, shade and indoors stays within 3% of the look it replaces (measured on the character's own pixels from four sides). It matters most for Hiders, whose visibility decides the game. To tell shading from shape, measure the new mesh with the old settings too: new dark parts (straps, laces) lower the average on their own.
 
+**Props** (`hd_props.py`, locked with `PRP_Street`). The same rules, made for hard goods seen from further off:
+- Shape: every box bevelled at 22% of its smallest side, at least 4 mm and never rounder than 3 cm (3 segments from 5 cm, 2 from 2 cm, 1 below). Every cylinder, disc and plate gets a rounded rim the same way. Round parts get one edge every 3 cm, at least 8 sides under 3 cm radius, 12 under 8 cm and 16 above, at most 3 times the old count. Shapes that are octagons on purpose (gazebo, stop sign) keep 8 sides with rounded corners. Foliage, rocks and crumpled paper are lumpy (smooth noise along the normal, 1 to 11 cm), so their outline never reads as a perfect ellipsoid. Big crowns get a second, smaller set of lumps, pines get nine drooping boughs round every skirt, and crumpled paper and bags fold along sharp ridges instead of bulging.
+- Secondary detail, in geometry: hex bolts (6 mm proud) and flanges at the foot of every pole, collars where parts join, caps on posts, hinges, latches, handles, seams between planks (8 mm strips 2 mm proud), window frames, roof ridge caps, buttons. Silhouettes stay as they were: no detail sticks out more than a few centimetres.
+- Tertiary detail, in maps only: wood grain (rings round each part's own long axis, so every plank, post and pole runs its own way), leaves (clumps about 10 cm with 4 cm leaves on them), stone, sand, paper and canvas, rubber, cast iron, painted metal (orange peel), hammered bronze, roof shingles (9 cm rows). Patterns 2 cm or larger.
+- Finish (roughness): paint 0.5 to 0.6, plastic and rubber 0.45 to 0.9, wood 0.8 to 0.84, foliage and stone 0.9 (the polished bank counter 0.3), steel 0.35, gold 0.25, glass and lenses 0.08 to 0.1. Per palette cell in `CELL`, with per-prop exceptions in `OBJECT_CELL` (a green dumpster is paint, not leaves; an orange crown is leaves, not paint).
+- Budgets: the tier comes from the bounding box. 3 m³ or more is large, longest side under 0.6 m is small, the rest medium; landmarks the map is built around (the statue) count as large. A prop over its tier is rebuilt coarser until it fits: first fewer bevel segments and fewer sides on small curves, parts under 4 cm without bevels, then longer edges. Small props get one Mesh LOD, not two.
+- Texel density: one 4096 atlas for the whole set, at one density everywhere (`PRP_Street`: 112 px/m median, 80% between 107 and 116). Faces nobody can see (undersides on the ground, faces buried inside or pressed against another part) get no space.
+- Collisions: the low-poly twin (`PRP_<Set>_Collision`), never the detailed mesh.
+- LODs: props with Mesh LODs are not marked Batching Static. Static batching merges copies at full detail, so Unity never switches their LOD. The SRP Batcher still draws them together, and frame time measured the same. Leave the LOD threshold at Unity's 1 pixel: pushed further, thin parts (the gazebo's railing) vanish up close, which also changes who can see whom.
+- Look: one material per set (`M_StreetToon`), written by its profile (`ST_Street`): the prop look of `ST_Props` (colours, light, glow 1.2 on street lights) with the Hider's surface detail values.
+- Fairness: what matters is how a Hider reads next to and behind props. Prop silhouettes and collisions stay the same, and a Hider's brightness by the props stays within 3%.
+
 ### Progress
 
 | Order | Model | Status |
 |---|---|---|
 | 1 | `CHR_Hider` | Locked 2026-12-20 as the reference standard. 15,994 / 8,320 / 4,224 triangles. Brightness within 3% everywhere. |
 | 2 | `CHR_Seeker` | Locked 2026-12-20. 15,038 / 7,678 / 3,840 triangles. Brightness within 3% at five of six spots; the clinic's upper floor is 3.7% darker, 2.8% of it from the new dark parts (the shading alone: 0.8%). |
-| 3 | `PRP_Street` | Next. |
+| 3 | `PRP_Street` | Locked 2026-12-21. 58 props, 112,962 triangles (was 33,594), all inside their tier. Hider brightness beside props within 3%, collisions identical. |
 
 ## Models
 
@@ -192,4 +212,4 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 | `PRP_Medical` | Props | 15 objects. In the Medical Plaza map. |
 | `PRP_Office` | Props | 23 objects. In the Medical Plaza map. |
 | `PRP_Outdoor` | Props | 15 objects: cars, tank, fountain, porta-potty (2.2 m wide since 2026-12-16), trees. In the Medical Plaza map. |
-| `PRP_Street` | Props | 58 objects: dumpsters, bins, 7 kinds of litter, stop and street signs, traffic and street lights, hydrant, mailbox, bus stop, fences and gates (iron, picket, wood), gazebo, playground, statue, pond pieces, trees, bank furniture and vault door. In the Spiral Park map. |
+| `PRP_Street` | Props | 58 objects: dumpsters, bins, 7 kinds of litter, stop and street signs, traffic and street lights, hydrant, mailbox, bus stop, fences and gates (iron, picket, wood), gazebo, playground, statue, pond pieces, trees, bank furniture and vault door. In the Spiral Park map. High detail pass 2026-12-21 (`hd_props.py`), with `T_Street_Normal`, `T_Street_Mask` and `PRP_Street_Collision`. |

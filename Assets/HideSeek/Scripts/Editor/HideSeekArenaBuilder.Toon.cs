@@ -29,6 +29,16 @@ namespace Game.HideSeek.EditorTools
         /// </summary>
         private static readonly string[] ToonPropSets = { "Street", "Outdoor", "Office", "Medical" };
 
+        /// <summary>
+        /// Prop sets from the high-detail pass (ArtSource/Scripts/hd_props.py). Each has its own baked detail atlas, so
+        /// its own material and profile; still one material for the whole set, so the SRP Batcher draws every copy together. Their
+        /// colliders use PRP_&lt;Set&gt;_Collision.fbx, the low-poly shapes: collisions and physics cost stay as they were.
+        /// </summary>
+        private static readonly (string set, string material, string profile)[] DetailPropSets =
+        {
+            ("Street", Art + "/Materials/M_StreetToon.mat", StylesPath + "/ST_Street.asset"),
+        };
+
         /// <summary>Models in the toon look, with their profile. Add a row when the next model is styled.</summary>
         private static readonly (string model, string profile)[] ToonModels =
         {
@@ -54,6 +64,12 @@ namespace Game.HideSeek.EditorTools
             EnsureOutlineFeature();
             var props = AssetDatabase.LoadAssetAtPath<ToonProfile>(PropsProfilePath);
             if (props != null) { PropsToonMaterial(); props.WriteStyledMaterials(); }
+            for (int i = 0; i < DetailPropSets.Length; i++)
+            {
+                DetailPropMaterial(i);
+                var setProfile = AssetDatabase.LoadAssetAtPath<ToonProfile>(DetailPropSets[i].profile);
+                if (setProfile != null) setProfile.WriteStyledMaterials();
+            }
             ApplyToonLookToMaps();
             AssetDatabase.SaveAssets();
             AddToonModelsToPrefab();
@@ -71,11 +87,29 @@ namespace Game.HideSeek.EditorTools
             foreach (var animator in Object.FindObjectsByType<Animator>(FindObjectsInactive.Include))
                 if (AddToonModel(animator.gameObject)) added++;
             var lit = AssetDatabase.LoadAssetAtPath<Material>(PropsMaterialPath);
+            var shared = PropsToonMaterial();
             foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
             {
-                if (!filter.TryGetComponent(out MeshRenderer renderer) || renderer.sharedMaterial != lit || !IsToonProp(filter.sharedMesh)) continue;
+                if (!filter.TryGetComponent(out MeshRenderer renderer) || !IsToonProp(filter.sharedMesh)) continue;
+                var flags = GameObjectUtility.GetStaticEditorFlags(filter.gameObject);
+                if ((flags & StaticEditorFlags.BatchingStatic) != 0 && !BatchesStatically(filter.sharedMesh))
+                {
+                    Undo.RecordObject(filter.gameObject, "Prop static flags");
+                    GameObjectUtility.SetStaticEditorFlags(filter.gameObject, flags & ~StaticEditorFlags.BatchingStatic);
+                    added++;
+                }
+                var want = ToonMaterialForProp(filter.sharedMesh);
+                if (renderer.sharedMaterial == want || (renderer.sharedMaterial != lit && renderer.sharedMaterial != shared)) continue;
                 Undo.RecordObject(renderer, "Toon prop");
-                renderer.sharedMaterial = PropsToonMaterial();
+                renderer.sharedMaterial = want;
+                added++;
+            }
+            foreach (var collider in Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Include))
+            {
+                var shape = CollisionMeshFor(collider.sharedMesh);
+                if (shape == null || shape == collider.sharedMesh) continue;
+                Undo.RecordObject(collider, "Prop collision mesh");
+                collider.sharedMesh = shape;
                 added++;
             }
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
@@ -208,7 +242,49 @@ namespace Game.HideSeek.EditorTools
         }
 
         /// <summary>The material a prop mesh is drawn with: the toon one once its set is styled.</summary>
-        private static Material PropMaterialFor(Mesh mesh) => IsToonProp(mesh) ? PropsToonMaterial() : s_propMaterial;
+        private static Material PropMaterialFor(Mesh mesh) => IsToonProp(mesh) ? ToonMaterialForProp(mesh) : s_propMaterial;
+
+        /// <summary>The set's own material for a high-detail prop set, M_PropsToon for the others.</summary>
+        private static Material ToonMaterialForProp(Mesh mesh)
+        {
+            string path = AssetDatabase.GetAssetPath(mesh);
+            for (int i = 0; i < DetailPropSets.Length; i++)
+                if (path.EndsWith($"/PRP_{DetailPropSets[i].set}.fbx")) return DetailPropMaterial(i);
+            return PropsToonMaterial();
+        }
+
+        /// <summary>
+        /// Static batching merges copies at full detail, so Unity never switches a batched prop to a lower Mesh LOD,
+        /// and it keeps a merged copy of every one in memory. High-detail props stay out of it.
+        /// </summary>
+        private static bool BatchesStatically(Mesh mesh) => mesh == null || mesh.lodCount <= 1;
+
+        private static Material DetailPropMaterial(int set)
+        {
+            var (name, path, _) = DetailPropSets[set];
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = $"M_{name}Toon", enableInstancing = false };
+            var lit = AssetDatabase.LoadAssetAtPath<Material>(PropsMaterialPath);
+            if (lit != null) material.SetTexture("_BaseMap", lit.GetTexture("_BaseMap"));
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>The low-poly twin a high-detail prop collides with (PRP_X_Collision), or null for other meshes.</summary>
+        private static Mesh CollisionMeshFor(Mesh mesh)
+        {
+            if (mesh == null) return null;
+            string path = AssetDatabase.GetAssetPath(mesh);
+            foreach (var (set, _, _) in DetailPropSets)
+            {
+                if (!path.EndsWith($"/PRP_{set}.fbx")) continue;
+                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"{Art}/Models/Props/PRP_{set}_Collision.fbx"))
+                    if (asset is Mesh shape && shape.name == mesh.name + "_Collision") return shape;
+                return null;
+            }
+            return null;
+        }
 
         private static bool IsToonProp(Mesh mesh)
         {
