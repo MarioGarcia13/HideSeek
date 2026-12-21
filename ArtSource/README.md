@@ -109,7 +109,7 @@ Maps (walls, floors, ground, roads, backdrops): the one-colour materials the map
 
 Neutral Shadow Under Lamps (1 on every profile): every lamp in these maps is indoors, so where lamps reach, the cool shadow colour turns to a grey of the same brightness. Rooms keep their own colours instead of all going lavender, and brightness doesn't change. Keep it the same on every profile so characters match the rooms. If a map gets outdoor lamps, they will neutralise the shade around them too.
 
-Smooth Shading: characters 0.6, props 0.25. Props have faces several metres wide (the tank's tracks, the fountain rim), and much smoothing bends the light across them into a smeared gradient.
+Smooth Shading: characters 0.6 (0.2 once a character has had the high detail pass), props 0.25. Props have faces several metres wide (the tank's tracks, the fountain rim), and much smoothing bends the light across them into a smeared gradient.
 
 Shadow tone is matched to the old look by measurement, so hiding in shadow is not easier or harder: keep `Shadow Colour` near (0.30, 0.32, 0.48). Indoors the same goes for `Additional Light Strength` (0.5 on characters and props, 0.62 on `ST_World`, which keeps rooms as bright as they were): the toon ramp keeps faces lit that the old material let fade, so at 1.0 indoor hiders were about 20% brighter.
 
@@ -124,12 +124,70 @@ Shadow tone is matched to the old look by measurement, so hiding in shadow is no
 | 7 | Maps: walls, floors, ground | Done 2026-12-20. `ST_World`, 66 materials across the Arena, Spiral Park and Medical Plaza. Neutral shadow under lamps on every profile, which removes model 6's indoor cast. Traffic signals glow. |
 | next | See-through materials and sky (glass, water, the hidden-side veil, skybox) | Optional. Not started. |
 
+## High detail pass
+
+A second pass, after the toon look: more geometry where the eye goes, baked maps for the fine surface, LODs for distance. One model at a time, each checked against the Style Bible below and against `CHR_Hider`, the reference standard (locked 2026-12-20).
+
+`Scripts/hd.py` rebuilds a character from `chars.py` with finer geometry, adds the secondary details, bakes the maps and exports. Run it headless (about a minute):
+
+```
+blender.exe -b --factory-startup --python ArtSource/Scripts/hd.py -- hider
+```
+
+Add `--report` after the name to build and print the counts without baking or writing anything. Each model's settings (fabric patterns, roughness, budget) are in `SPEC` in `hd.py`.
+
+It overwrites `Characters/CHR_<Name>.blend`, the FBX, `Textures/T_<Name>_Normal.png` and `T_<Name>_Mask.png`, and the previews `Previews/CHR_<Name>_HD.png` and `_HD_Back.png`. It reads the shared palette and never writes it (Blender saves the glowing lamp cell as opaque black, which turns off the Seeker's torch). In Unity, list the FBX in `ToonModelImport.HighDetailModels` and put the two maps on the model's `ST_` profile (Surface detail).
+
+### Written Style Bible
+
+**Mood.** A cheeky party game in small-town streets and a clinic. Characters are chunky toys: big hooded heads, short limbs, soft padded shapes, like vinyl figures dressed in real fabric. Readable before detailed: the silhouette and the two-tone light carry the character, detail rewards a close look and never competes with them.
+
+**Proportions and silhouette.** 1.8 m tall, head and hood about a third of that. Every character keeps one signature silhouette feature (Hider: bear-ear hood and backpack; Seeker: head torch and spiky hair). The high-detail model's silhouette stays within 3% of the screen area of the model it replaces, so hiding stays fair.
+
+**Shape language.** Soft goods (cloth, skin, hair) are lofted capsules and superellipses, never boxes. Hard goods (straps, buckles, soles, handles) are boxes with every edge bevelled: 22% of the smallest side (at least 4 mm), 3 segments, 2 under 5 cm, 1 under 2 cm. Face features are soft capsules. No razor-sharp edge anywhere. Joints: the joint ball is 7% wider than the arm and 3.5% wider than the leg, so the parts meet at an angle in one clean crease instead of a torn line. On a model built coarser to fit its budget, the gap grows in step with the edge length, and joint balls keep the reference density (3.3 cm edges); a coarse ball meeting a sleeve gives a wavy crease. Where a joint bends in the idle pose, the model can leave the crease out of the baked occlusion (`"joint_ao": False`): occlusion baked in the rest pose is a dark line in the wrong place once the elbow bends (Seeker).
+
+**Detail hierarchy.** About 70% of the read is geometry, the rest maps.
+1. Primary, in geometry: masses and silhouette.
+2. Secondary, in geometry: seams and piping, aglets, laces, toe caps, zip pulls, grab handles, joint creases. Tubes 4.5 to 6.5 mm thick, 3 mm proud of the surface.
+3. Tertiary, in the baked normal and mask maps only: fleece, rib knit, twill, ripstop grid, sole tread, skin grain. Pattern size 4 to 30 mm; nothing finer than 2 texels.
+
+**Palette.** The 16 cells of `T_Characters_Palette` (from `kit.py`), flat colour per cell, nothing painted: skin `E8B08A`, teal `2F9E9A`, teal dark `1F6F70`, cream `F3E7CF`, mustard `E9B23C`, brown `6B4A36`, black `1E1E24`, white `FAFAF7`, red `C93A32`, red dark `8E2428`, navy `2B3350`, orange `F08A2C`, grey `6F7680`, lamp `FFF3A0` (the only glowing cell), hair `3A2420`, pink `D97F73`.
+
+**Material finish** (roughness in the mask's blue channel, `ROUGH` in `hd.py`). Cloth is matte and has no highlight: fleece 0.92, rib 0.86, twill and cream 0.8. Skin 0.8. Small canvas parts 0.68: a faint sheen. A large panel stays at 0.8 or more, or it reads as plastic: the Seeker's nylon jacket 0.86, leather gloves 0.82, boots and headband 0.8 to 0.85. Hard trims 0.3 to 0.45: buckle and badge, reflective tape, torch housing. Only small glossy parts sparkle: eyes 0.12 and 0.2, the lamp 0.1. Roughness 0.5 is neutral, so models without maps keep their profile's highlight exactly.
+
+**Light response** (`HideSeek/Toon`). Two tones with a cool shadow (about 0.30, 0.32, 0.48). The shadow edge is read from the smooth normal, without the detail, so it stays one clean line. The detail shades inside each tone: soft form, highlight, rim, sky light. Baked occlusion at 0.6 strength with a floor of 0.45 (contact shadows, never black). Curvature paints edges lighter and creases darker, 0.45 strength. Rim only on the sunny side; outline a darker shade of the colour beneath. Smooth Shading 0.2 on high-detail models, which have real smooth normals.
+
+**Topology.** Triangles and quads only: 0 n-gons, 0 non-manifold edges (`hd.py` prints both). Curves get one edge every 3.3 cm of circumference (at most 3 times the old segment count), face features (small parts on the front of the face) at least twice their old count. A model over its budget at 3.3 cm is rebuilt with edges 2.5% longer at a time until it fits (Seeker: 4.8 cm). Ends close with fans to a pole. Edges sharper than 38° stay hard; everything else is smooth, with face-area weighted normals.
+
+**Texel density.** The baked maps use their own UV map ("Detail", exported first so Unity's MikkTSpace tangents match the bake, then swapped back on import). About 256 px per metre (1024 maps on a character), within 10% across the body. `CHR_Hider`: 271 px/m median, 80% of the surface between 241 and 282. `CHR_Seeker`: 252 px/m median, 80% between 225 and 264 (more parts in the same map).
+
+**Budgets.** Triangles at LOD0, then Unity's Mesh LODs inside the same mesh at about 50% and 25%:
+
+| Kind | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Character | 16,000 | 8,500 | 4,300 |
+| Large prop (car, tank, gazebo, fountain) | 6,000 | 3,000 | 1,500 |
+| Medium prop (bench, desk, bed, sign post) | 2,000 | 1,000 | 500 |
+| Small prop (litter, cup, sign plate) | 600 | 300 | none |
+
+Unity cannot thin out small closed parts (laces, straps, zips), so on a model with many of them LOD2 lands nearer 28% than 25% and its budget binds first. `SPEC["budget"]` then holds LOD0 lower until LOD2 fits (Seeker: 15,100).
+
+**Fairness.** After a model changes, its brightness in sun, shade and indoors stays within 3% of the look it replaces (measured on the character's own pixels from four sides). It matters most for Hiders, whose visibility decides the game. To tell shading from shape, measure the new mesh with the old settings too: new dark parts (straps, laces) lower the average on their own.
+
+### Progress
+
+| Order | Model | Status |
+|---|---|---|
+| 1 | `CHR_Hider` | Locked 2026-12-20 as the reference standard. 15,994 / 8,320 / 4,224 triangles. Brightness within 3% everywhere. |
+| 2 | `CHR_Seeker` | Locked 2026-12-20. 15,038 / 7,678 / 3,840 triangles. Brightness within 3% at five of six spots; the clinic's upper floor is 3.7% darker, 2.8% of it from the new dark parts (the shading alone: 0.8%). |
+| 3 | `PRP_Street` | Next. |
+
 ## Models
 
 | Name | Category | Status |
 |---|---|---|
-| `CHR_Hider` | Characters | Approved 2026-12-15. In the game. |
-| `CHR_Seeker` | Characters | Approved 2026-12-15. In the game. |
+| `CHR_Hider` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Hider_Normal` and `T_Hider_Mask`. In the game. |
+| `CHR_Seeker` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Seeker_Normal` and `T_Seeker_Mask`. In the game. |
 | `ANM_Characters` | Animations | 13 clips: 7 for the body, 6 for first-person hands. In the game. |
 | `PRP_Medical` | Props | 15 objects. In the Medical Plaza map. |
 | `PRP_Office` | Props | 23 objects. In the Medical Plaza map. |

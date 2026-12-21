@@ -129,6 +129,9 @@ namespace Game.HideSeek
             }
 
             var mesh = Instantiate(source.sharedMesh);
+            // High-detail models carry Mesh LODs; cutting the triangles would trim LOD0 only and leave the reduced
+            // levels showing the whole body. These copies sit at the camera and always draw LOD0, so drop the rest.
+            if (mesh.lodCount > 1) mesh.lodCount = 1;
             var weights = mesh.boneWeights;
             var kept = new List<int>();
             for (int s = 0; s < mesh.subMeshCount; s++)

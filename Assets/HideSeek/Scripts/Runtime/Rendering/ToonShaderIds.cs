@@ -24,6 +24,14 @@ namespace Game.HideSeek.Rendering
         public static readonly int GlowStrength = Shader.PropertyToID("_GlowStrength");
         public static readonly int AdditionalLightStrength = Shader.PropertyToID("_AdditionalLightStrength");
         public static readonly int LampShadeNeutral = Shader.PropertyToID("_LampShadeNeutral");
+        public static readonly int DetailNormalMap = Shader.PropertyToID("_DetailNormalMap");
+        public static readonly int DetailMaskMap = Shader.PropertyToID("_DetailMaskMap");
+        public static readonly int DetailNormalStrength = Shader.PropertyToID("_DetailNormalStrength");
+        public static readonly int DetailOcclusion = Shader.PropertyToID("_DetailOcclusion");
+        public static readonly int EdgeHighlight = Shader.PropertyToID("_EdgeHighlight");
+        public static readonly int RoughnessResponse = Shader.PropertyToID("_RoughnessResponse");
+        public const string DetailKeyword = "_DETAIL_MAPS";
+        public static readonly int DetailMapsToggle = Shader.PropertyToID("_DetailMaps");
         public static readonly int SpecSize = Shader.PropertyToID("_SpecSize");
         public static readonly int SpecStrength = Shader.PropertyToID("_SpecStrength");
         public static readonly int RimColor = Shader.PropertyToID("_RimColor");

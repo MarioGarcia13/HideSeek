@@ -352,3 +352,47 @@ GC 0 bytes. SRP Batcher compatible. Play mode: no console errors or warnings. Ed
 
 Not tested: by a person playing; online; the Arena player build.
 
+
+## High detail pass, model 1: Hider (2026-12-20)
+
+`ArtSource/Scripts/hd.py hider` rebuilt `CHR_Hider` and baked `T_Hider_Normal` and `T_Hider_Mask`. Backup of the old model: scratchpad/hd_backup_m1.
+
+Mesh: 15,994 triangles at LOD0 (was 4,156), 0 n-gons (was 90), 0 non-manifold edges. Unity Mesh LODs in the same mesh: 8,320 and 4,224. Forcing LOD2 in play mode, or raising the LOD threshold, changes what is drawn; at the default, bots within 10 m draw LOD0. Detail UV: 266 px/m, 80% of the surface between 241 and 282.
+
+Fairness, Hider brightness old vs high detail (own pixels, four sides):
+- Spiral Park street in sun: 79.0 / 80.1.
+- Medical Plaza: sun 79.3 / 80.4, shade 69.2 / 68.7, ground floor 69.7 / 68.6 and 69.8 / 68.5, upper floor 73.3 / 71.1.
+All within 3%. Silhouette 2.4% more pixels.
+
+Seeker (same material, no maps): pixel-identical with the detail keyword on and off (0 of 200,000 pixels differ). Head torch still glows; the palette file is unchanged.
+
+First person (Arena, play mode): Hider and Seeker arms, looking down, crouch, jump, catch, use. No console errors or warnings. The arm copies drop their extra LODs (they always draw LOD0); before that fix, a cut copy's LOD1 and LOD2 still held the whole body.
+
+Close-ups checked and fixed: torn lines where joint balls met sleeves (now 7% / 3.5% wider), dashes along the shadow edge (the shadow edge now ignores the detail normal), a seam across the back (Unity now builds tangents from the Detail map, like the bake), ripstop on the shoes, plastic highlights on cloth and skin.
+
+SetPass 62 in the Arena with bots in view, and no console errors. GC 0 bytes. SRP Batcher compatible. Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: no errors or warnings. Both start to the menu with a clean log.
+
+Not tested: by a person playing; online; a match inside a player build; the Arena player build.
+
+## High detail pass, model 2: Seeker (2026-12-20)
+
+`ArtSource/Scripts/hd.py seeker` rebuilt `CHR_Seeker` and baked `T_Seeker_Normal` and `T_Seeker_Mask`. Backup of the old model and profile: scratchpad/hd_backup_m2.
+
+Mesh: 15,038 triangles at LOD0 (was 4,368), 0 n-gons (was 102), 0 non-manifold edges. Mesh LODs 7,678 and 3,840. The first build had 19,114; `hd.py` now lengthens the edges until a model fits, and holds the Seeker at 15,100 so LOD2 fits too (Unity cannot thin the laces, straps and zip). Detail UV: 252 px/m, 80% of the surface between 225 and 264.
+
+New secondary detail: back yoke seam, zip slider and pull, torch bezel, pouch snap, cargo pockets with flaps, knee-pad straps, boot laces.
+
+Fairness, Seeker brightness old vs high detail (own pixels, four sides):
+- Spiral Park street in sun: 54.3 / 55.1.
+- Medical Plaza: sun 55.5 / 56.0, shade 58.1 / 57.7, ground floor 53.5 / 52.5 and 54.3 / 53.2, upper floor 49.2 / 47.4 (3.7% darker).
+The new mesh with the old settings already reads 47.8 on the upper floor: the new dark parts make 2.8% of it, the shading 0.8%. Silhouette 2.6% more pixels.
+
+Hider unchanged: the current `hd.py` and the locked Model 1 script build the identical Hider mesh (same vertex hash). A run of the locked script rewrote the Hider files by mistake; Unity's import hashes for both maps stayed the same, and the imported mesh (positions, palette UVs, triangles) hashes exactly as before.
+
+Close-ups checked and fixed: a plastic sheen on the jacket (nylon now 0.86), shiny blotches on the boot toes, a glossy headband and mitts, a wavy torn crease at the elbows. The crease came from the baked occlusion, made in the rest pose: in the idle pose the elbow bends and the dark line no longer sits on the real crease. The Seeker now leaves the joints out of its baked occlusion, and joint balls keep the Hider's density.
+
+First person (Arena, play mode): Seeker mitts, cuffs and sleeves in the catch swing and looking down. No console errors or warnings. The arm copy draws one LOD (2,808 triangles).
+
+Play-mode stats in the Arena view match Model 1 exactly (SetPass 96, the same vertex counts). GC 0 bytes with the Seeker profile; SRP Batcher compatible. Edit-mode tests 28/28. Spiral Park and Medical Plaza player builds: 0 errors, 0 warnings. Both start with a clean log.
+
+Not tested: by a person playing; online; a match inside a player build; the Arena player build.

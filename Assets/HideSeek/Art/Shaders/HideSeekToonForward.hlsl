@@ -10,6 +10,9 @@ struct Attributes
     float3 normalOS   : NORMAL;
     float4 tangentOS  : TANGENT;
     float2 uv         : TEXCOORD0;
+#if defined(_DETAIL_MAPS)
+    float2 uv1        : TEXCOORD1;
+#endif
     float3 smoothTS   : TEXCOORD7;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -24,6 +27,10 @@ struct Varyings
     half fogFactor    : TEXCOORD4;
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     float4 screenPos  : TEXCOORD5;
+#endif
+#if defined(_DETAIL_MAPS)
+    float2 uv1        : TEXCOORD6;
+    half4 tangentWS   : TEXCOORD7;  // xyz tangent, w bitangent sign
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -43,6 +50,10 @@ Varyings ToonVertex(Attributes input)
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
     output.smoothWS = TransformObjectToWorldNormal(ToonSmoothNormalOS(input.smoothTS, input.normalOS, input.tangentOS));
     output.fogFactor = ComputeFogFactor(position.positionCS.z);
+#if defined(_DETAIL_MAPS)
+    output.uv1 = input.uv1;
+    output.tangentWS = half4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
+#endif
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     output.screenPos = ComputeScreenPos(position.positionCS);
 #endif
@@ -66,6 +77,25 @@ half4 ToonFragment(Varyings input) : SV_Target
     float3 positionWS = input.positionWS;
     half3 geometricN = normalize(input.normalWS);
     half3 n = SafeNormalize(lerp(geometricN, SafeNormalize(input.smoothWS), _SmoothShading));
+
+    // Baked surface detail (high-detail models): fabric and grain in the normal, occlusion for sky light and shade,
+    // curvature as a painted edge, roughness for the size and strength of the highlight.
+    // The two-tone step reads the normal without the detail: fabric bumps along the shadow edge would each flip
+    // between light and shade and break the edge into dashes. The detail shades inside each tone instead (form,
+    // highlight, rim, sky light).
+    half3 rampN = n;
+    half occlusion = 1.0h, edge = 0.0h, roughness = 0.5h;
+#if defined(_DETAIL_MAPS)
+    half4 detailMask = SAMPLE_TEXTURE2D(_DetailMaskMap, sampler_DetailNormalMap, input.uv1);
+    half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, input.uv1), _DetailNormalStrength);
+    half3 tangent = SafeNormalize(input.tangentWS.xyz - n * dot(n, input.tangentWS.xyz));
+    half3 bitangent = cross(n, tangent) * input.tangentWS.w;
+    n = SafeNormalize(detailTS.x * tangent + detailTS.y * bitangent + detailTS.z * n);
+    occlusion = lerp(1.0h, detailMask.r, _DetailOcclusion);
+    edge = (detailMask.g - 0.5h) * 2.0h * _EdgeHighlight;
+    roughness = lerp(0.5h, detailMask.b, _RoughnessResponse);
+#endif
+    albedo = saturate(albedo * (1.0h + edge * 0.45h));
     half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
     half4 shadowMask = half4(1.0h, 1.0h, 1.0h, 1.0h);
@@ -97,7 +127,7 @@ half4 ToonFragment(Varyings input) : SV_Target
         // (without the form term, faces turned half away got full light and indoor hiders read 20% brighter).
         half pointNdotL = dot(n, pointLight.direction);
         half pointForm = lerp(1.0h, saturate(pointNdotL) * 0.5h + 0.5h, _FormShading);
-        extra += ToonRamp(pointNdotL) * pointForm * pointLight.color
+        extra += ToonRamp(dot(rampN, pointLight.direction)) * pointForm * pointLight.color
                * (pointLight.distanceAttenuation * pointLight.shadowAttenuation);
         lampReach += pointLight.distanceAttenuation;
     LIGHT_LOOP_END
@@ -111,16 +141,20 @@ half4 ToonFragment(Varyings input) : SV_Target
                             _LampShadeNeutral * saturate(lampReach * 16.0h));
     half nDotL = dot(n, mainLight.direction);
     half shadow = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
-    half lit = ToonRamp(nDotL) * shadow;
+    half lit = ToonRamp(dot(rampN, mainLight.direction)) * shadow;
     // Inside the lit band, a little shading towards the edge keeps round shapes round.
     half form = lerp(1.0h, saturate(nDotL) * 0.5h + 0.5h, _FormShading);
-    half3 light = lerp(shadowTone, form.xxx, lit) * mainLight.color * directAO;
+    half3 light = lerp(shadowTone * occlusion, form.xxx, lit) * mainLight.color * directAO;
 
     // Small hard highlight, only where the sun reaches.
     half3 h = SafeNormalize(mainLight.direction + v);
     half nDotH = saturate(dot(n, h));
-    half specEdge = 1.0h - _SpecSize;
-    half spec = smoothstep(specEdge - 0.004h, specEdge + 0.004h, nDotH) * _SpecStrength * lit;
+    // Roughness 0.5 leaves the profile's highlight as it is; glossy spots (eyes, nylon) get a smaller, brighter one,
+    // and matte cloth (0.85 and up) none at all.
+    half specEdge = 1.0h - _SpecSize * lerp(0.5h, 1.5h, roughness);
+    // Exactly 1 at 0.5, so models without detail maps (roughness 0.5) keep the profile's highlight unchanged.
+    half specGloss = lerp(1.8h, 1.0h, saturate(roughness * 2.0h)) * (1.0h - smoothstep(0.5h, 0.85h, roughness));
+    half spec = smoothstep(specEdge - 0.004h, specEdge + 0.004h, nDotH) * _SpecStrength * specGloss * lit;
 
     // Rim: a crisp band on the edge, strongest on the sunny side and gone in shadow, so a Hider tucked in a dark
     // corner does not glow.
@@ -129,7 +163,7 @@ half4 ToonFragment(Varyings input) : SV_Target
     rim *= _RimStrength * shadow * saturate(0.35h + 0.65h * (nDotL * 0.5h + 0.5h));
     half3 rimLight = rim * _RimColor.rgb * mainLight.color * lerp(1.0h, albedo, 0.4h);
 
-    half3 ambient = SampleSH(n) * _AmbientStrength * indirectAO;
+    half3 ambient = SampleSH(n) * _AmbientStrength * indirectAO * occlusion;
 
     half3 color = albedo * (light + ambient + extra) + spec * mainLight.color + rimLight + glow + _EmissionColor.rgb;
     color = MixFog(color, input.fogFactor);

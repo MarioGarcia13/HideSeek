@@ -19,19 +19,67 @@ namespace Game.HideSeek.EditorTools
         {
             "Assets/HideSeek/Art/Models/Characters/CHR_Hider.fbx",
             "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
+            "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
             "Assets/HideSeek/Art/Models/Props/PRP_Street.fbx",
             "Assets/HideSeek/Art/Models/Props/PRP_Outdoor.fbx",
             "Assets/HideSeek/Art/Models/Props/PRP_Office.fbx",
             "Assets/HideSeek/Art/Models/Props/PRP_Medical.fbx",
         };
 
-        public override uint GetVersion() => 2;
+        /// <summary>
+        /// Models from the high-detail pass (ArtSource/Scripts/hd.py). They carry a second UV map, "Detail", for their
+        /// baked normal and mask maps, and their tangents are built from it; and they get Mesh LODs, inside the same
+        /// mesh, so nothing else in the game (renderers, first-person copies, hiding when caught) has to know.
+        /// </summary>
+        internal static readonly string[] HighDetailModels =
+        {
+            "Assets/HideSeek/Art/Models/Characters/CHR_Hider.fbx",
+            "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
+        };
+
+        /// <summary>How many reduced levels Unity makes below LOD0: two (LOD1 about 50%, LOD2 about 25%, the Style Bible's targets).</summary>
+        public const int MeshLodLimit = 2;
+
+        public override uint GetVersion() => 5;
 
         private void OnPostprocessModel(GameObject root)
         {
             if (System.Array.IndexOf(Models, assetPath) < 0) return;
-            foreach (var skinned in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) Bake(skinned.sharedMesh);
-            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true)) Bake(filter.sharedMesh);
+            bool detail = System.Array.IndexOf(HighDetailModels, assetPath) >= 0;
+            foreach (var skinned in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)) Prepare(skinned.sharedMesh, detail);
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true)) Prepare(filter.sharedMesh, detail);
+        }
+
+        private static void Prepare(Mesh mesh, bool detail)
+        {
+            if (mesh == null) return;
+            if (detail && mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)) PaletteFirst(mesh);
+            Bake(mesh);
+            if (detail) MeshLodUtility.GenerateMeshLods(mesh, MeshLodLimit);
+        }
+
+        /// <summary>
+        /// hd.py writes the Detail map first, so the importer's MikkTSpace tangents come from it (the same tangents
+        /// Cycles baked the normal map against; the palette map would give none, as it puts a whole face on one
+        /// point). Here the maps swap back: palette in UV0 as every toon model has it, Detail in UV1.
+        /// </summary>
+        private static void PaletteFirst(Mesh mesh)
+        {
+            var detail = new List<Vector2>(mesh.vertexCount);
+            var palette = new List<Vector2>(mesh.vertexCount);
+            mesh.GetUVs(0, detail);
+            mesh.GetUVs(1, palette);
+            mesh.SetUVs(0, palette);
+            mesh.SetUVs(1, detail);
+        }
+
+        // Baked detail maps (T_<Model>_Normal, T_<Model>_Mask) hold data, not colour.
+        private void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/HideSeek/Art/Textures/T_")) return;
+            var importer = (TextureImporter)assetImporter;
+            if (assetPath.EndsWith("_Normal.png")) { importer.textureType = TextureImporterType.NormalMap; importer.maxTextureSize = 1024; }
+            else if (assetPath.EndsWith("_Mask.png")) { importer.sRGBTexture = false; importer.maxTextureSize = 1024; }
         }
 
         internal static void Bake(Mesh mesh)

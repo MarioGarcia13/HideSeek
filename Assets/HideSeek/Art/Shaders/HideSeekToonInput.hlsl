@@ -30,8 +30,16 @@ CBUFFER_START(UnityPerMaterial)
     half _OutlineFadeStart;
     half _AdditionalLightStrength;
     half _LampShadeNeutral;
+    half _DetailNormalStrength;
+    half _DetailOcclusion;
+    half _EdgeHighlight;
+    half _RoughnessResponse;
     half4 _EmissionColor;           // the hit flash (FeedbackEffects) drives this per renderer
 CBUFFER_END
+
+// High-detail models: baked maps in the second UV (the first is the flat-colour palette). One sampler for both.
+TEXTURE2D(_DetailNormalMap);    SAMPLER(sampler_DetailNormalMap);
+TEXTURE2D(_DetailMaskMap);
 
 // The model importer bakes a smoothed normal into UV channel 7, in the vertex's own tangent space, so it follows
 // skinning (Unity skins the normal and tangent, never the UVs). Meshes without the bake fall back to their normal.

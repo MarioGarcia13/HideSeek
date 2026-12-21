@@ -61,6 +61,19 @@ namespace Game.HideSeek.Rendering
         [SerializeField, Range(0.001f, 0.3f)] private float _rimSoftness = 0.06f;
         [SerializeField, Range(0f, 1f)] private float _rimStrength = 0.3f;
 
+        [Header("Surface detail (second UV map, high-detail models)")]
+        [Tooltip("Tangent-space normal map baked in the Detail UV: fabric, ribbing, grain. Empty = no detail.")]
+        [SerializeField] private Texture2D _detailNormal;
+        [Tooltip("R ambient occlusion, G curvature (0.5 flat), B roughness, all in the Detail UV.")]
+        [SerializeField] private Texture2D _detailMask;
+        [SerializeField, Range(0f, 2f)] private float _detailNormalStrength = 1f;
+        [Tooltip("How much the baked occlusion darkens sky light and shade (never direct sun).")]
+        [SerializeField, Range(0f, 1f)] private float _detailOcclusion = 0.7f;
+        [Tooltip("How much tight convex forms (bevels, piping) lighten and tight creases darken: a painted edge.")]
+        [SerializeField, Range(0f, 1f)] private float _edgeHighlight = 0.4f;
+        [Tooltip("How far the roughness map changes the highlight: glossy spots small and bright, matte ones wide and faint.")]
+        [SerializeField, Range(0f, 1f)] private float _roughnessResponse = 1f;
+
         [Header("Outline")]
         [Tooltip("Multiplies the colour under the line: a darker shade of the surface, never black.")]
         [SerializeField] private Color _outlineColor = new Color(0.3f, 0.32f, 0.45f);
@@ -74,6 +87,9 @@ namespace Game.HideSeek.Rendering
 
         public float OutlineWidth => _outlineWidth;
 
+        /// <summary>True when the profile has baked detail maps (the shader's _DETAIL_MAPS branch is worth running).</summary>
+        public bool HasDetail => _detailNormal != null && _detailMask != null;
+
         /// <summary>Writes every value into a property block. No allocation.</summary>
         public void Write(MaterialPropertyBlock block) => Write(new BlockTarget(block));
 
@@ -82,6 +98,14 @@ namespace Game.HideSeek.Rendering
         {
             Write(new MaterialTarget(material));
             material.SetShaderPassEnabled(ToonShaderIds.OutlinePass, _outlineWidth > 0f);
+            // The keyword is per material, so a material shared by several models (M_CharactersToon) keeps it on once any
+            // of them has detail; models without detail then write zero strengths and neutral maps, which change nothing.
+            // The toggle float goes on too: the material inspector resets the keyword to match it.
+            if (HasDetail)
+            {
+                material.SetFloat(ToonShaderIds.DetailMapsToggle, 1f);
+                material.EnableKeyword(ToonShaderIds.DetailKeyword);
+            }
         }
 
         private void Write<T>(T target) where T : struct, IPropertyTarget
@@ -106,6 +130,13 @@ namespace Game.HideSeek.Rendering
             target.Color(ToonShaderIds.OutlineColor, _outlineColor);
             target.Float(ToonShaderIds.OutlineWidth, _outlineWidth);
             target.Float(ToonShaderIds.OutlineFadeStart, _outlineFadeStart);
+            bool detail = HasDetail;
+            target.Texture(ToonShaderIds.DetailNormalMap, detail ? _detailNormal : Texture2D.normalTexture);
+            target.Texture(ToonShaderIds.DetailMaskMap, detail ? _detailMask : Texture2D.whiteTexture);
+            target.Float(ToonShaderIds.DetailNormalStrength, detail ? _detailNormalStrength : 0f);
+            target.Float(ToonShaderIds.DetailOcclusion, detail ? _detailOcclusion : 0f);
+            target.Float(ToonShaderIds.EdgeHighlight, detail ? _edgeHighlight : 0f);
+            target.Float(ToonShaderIds.RoughnessResponse, detail ? _roughnessResponse : 0f);
         }
 
         /// <summary>Tells every ToonModel using this profile to rewrite its values, e.g. after code changes it.</summary>
@@ -137,6 +168,7 @@ namespace Game.HideSeek.Rendering
         {
             void Color(int id, Color value);
             void Float(int id, float value);
+            void Texture(int id, Texture value);
         }
 
         private readonly struct BlockTarget : IPropertyTarget
@@ -145,6 +177,7 @@ namespace Game.HideSeek.Rendering
             public BlockTarget(MaterialPropertyBlock block) => _block = block;
             public void Color(int id, Color value) => _block.SetColor(id, value);
             public void Float(int id, float value) => _block.SetFloat(id, value);
+            public void Texture(int id, Texture value) => _block.SetTexture(id, value);
         }
 
         private readonly struct MaterialTarget : IPropertyTarget
@@ -153,6 +186,7 @@ namespace Game.HideSeek.Rendering
             public MaterialTarget(Material material) => _material = material;
             public void Color(int id, Color value) => _material.SetColor(id, value);
             public void Float(int id, float value) => _material.SetFloat(id, value);
+            public void Texture(int id, Texture value) => _material.SetTexture(id, value);
         }
     }
 }

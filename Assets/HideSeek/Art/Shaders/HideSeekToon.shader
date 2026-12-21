@@ -29,6 +29,15 @@ Shader "HideSeek/Toon"
         _RimSoftness("Rim Softness", Range(0.001, 0.3)) = 0.06
         _RimStrength("Rim Strength", Range(0, 1)) = 0.3
 
+        [Header(Surface detail)]
+        [Toggle(_DETAIL_MAPS)] _DetailMaps("Detail Maps (second UV)", Float) = 0
+        [NoScaleOffset][Normal] _DetailNormalMap("Detail Normal", 2D) = "bump" {}
+        [NoScaleOffset] _DetailMaskMap("Detail Mask (R occlusion, G curvature, B roughness)", 2D) = "white" {}
+        _DetailNormalStrength("Detail Normal Strength", Range(0, 2)) = 0
+        _DetailOcclusion("Detail Occlusion", Range(0, 1)) = 0
+        _EdgeHighlight("Edge Highlight", Range(0, 1)) = 0
+        _RoughnessResponse("Roughness Response", Range(0, 1)) = 0
+
         [Header(Outline)]
         _OutlineColor("Outline Shade", Color) = (0.3, 0.32, 0.45, 1)
         _OutlineWidth("Outline Width (px at 1080p)", Range(0, 6)) = 1.6
@@ -60,6 +69,7 @@ Shader "HideSeek/Toon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma shader_feature_local _DETAIL_MAPS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
