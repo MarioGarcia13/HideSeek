@@ -36,5 +36,8 @@ namespace Game.HideSeek
     public interface IDamageAuthority
     {
         void SubmitDamage(HideSeekActor target, in DamageInfo info);
+
+        /// <summary>A Hider clicked another Hider. The host checks both and shoves the target away from the source.</summary>
+        void SubmitPush(HideSeekActor target, ActorId source);
     }
 }

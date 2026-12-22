@@ -355,6 +355,21 @@ namespace Game.HideSeek
             _channel.RaiseDamageResolved(target.Id, info, decision);
         }
 
+        public void SubmitPush(HideSeekActor target, ActorId source)
+        {
+            if (IsReplica || target == null || !HideSeekActor.TryGet(source, out var pusher) || pusher == target) return;
+            var from = pusher.RoleController;
+            var to = target.RoleController;
+            if (from.Role != Role.Hider || !from.ControlEnabled || from.IsCaught) return;
+            if (to.Role != Role.Hider || to.IsCaught) return;
+
+            Vector3 away = target.transform.position - pusher.transform.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f) away = Vector3.ProjectOnPlane(pusher.transform.forward, Vector3.up);
+            if (away.sqrMagnitude < 1e-4f) return;
+            to.Push(away.normalized * _config.hiderPushSpeedMetersPerSecond);
+        }
+
         // ---------------------------------------------------------------- IMatchCommands
 
         public string StartMatch()

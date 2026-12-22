@@ -22,6 +22,7 @@ namespace Game.HideSeek.Net
             public RemotePose Pose;
             public RemoteActorControl Control;
             public Action<Vector3, float> OnTeleported;
+            public Action<Vector3> OnPushed;
             public ushort Epoch;                        // counts teleports, so positions from before one are ignored
             public bool TeleportPending;
             public Vector3 TeleportPosition;
@@ -129,6 +130,8 @@ namespace Game.HideSeek.Net
                 peer.TeleportYaw = yaw;
             };
             peer.Control.Teleported += peer.OnTeleported;
+            peer.OnPushed = velocity => SendPush(peer, velocity);
+            peer.Control.Pushed += peer.OnPushed;
 
             // The peer joins the list only after its welcome, so it never gets a state before it knows its own id.
             ActorId id = _director.AddRemoteActor(body, UniqueName(playerName));
@@ -150,6 +153,7 @@ namespace Game.HideSeek.Net
         {
             _peers.Remove(peer);
             peer.Control.Teleported -= peer.OnTeleported;
+            peer.Control.Pushed -= peer.OnPushed;
         }
 
         private string UniqueName(string wanted)
@@ -358,11 +362,41 @@ namespace Game.HideSeek.Net
                         _doors[index].Interact(user);
                     break;
 
+                case ClientRequest.Push:
+                    reader.ReadValueSafe(out int pushedId);
+                    TryPush(peer, new ActorId(pushedId));
+                    break;
+
                 case ClientRequest.BreakGlass:
                     reader.ReadValueSafe(out ushort pane);
                     if (!TryBreakGlass(peer, pane)) SendGlass(peer);     // undo the break their screen showed
                     break;
             }
+        }
+
+        /// <summary>Their screen decided a Hider clicked another Hider; the host checks distance, then the rules shove.</summary>
+        private void TryPush(Peer peer, ActorId targetId)
+        {
+            if (!HideSeekActor.TryGet(targetId, out var target) || target == peer.Actor) return;
+            if (!InReach(peer.Actor, target)) return;
+            _director.SubmitPush(target, peer.Actor.Id);
+        }
+
+        private bool InReach(HideSeekActor from, HideSeekActor target)
+        {
+            // Nearest point on the target's standing line, so height differences are judged like the click was.
+            Vector3 eye = from.ViewPoint.position;
+            Vector3 feet = target.transform.position;
+            var nearest = new Vector3(feet.x, Mathf.Clamp(eye.y, feet.y, target.ViewPoint.position.y), feet.z);
+            float limit = _director.Config.catchRangeMeters + CatchLagAllowance;
+            return (nearest - eye).sqrMagnitude <= limit * limit;
+        }
+
+        private void SendPush(Peer peer, Vector3 velocity)
+        {
+            using var writer = NetProtocol.Writer(32);
+            writer.WriteValueSafe(velocity);
+            _net.CustomMessagingManager.SendNamedMessage(NetProtocol.Push, peer.ClientId, writer, NetProtocol.Reliable);
         }
 
         /// <summary>Their swing hit a pane: allowed for anyone who can move and isn't caught, within reach of it.</summary>
@@ -385,14 +419,7 @@ namespace Game.HideSeek.Net
         {
             if (!peer.Actor.RoleController.CanAttack) return;
             if (!HideSeekActor.TryGet(targetId, out var target) || target == peer.Actor) return;
-
-            // Nearest point on the target's standing line, so height differences are judged like the click was.
-            Vector3 eye = peer.Actor.ViewPoint.position;
-            Vector3 feet = target.transform.position;
-            var nearest = new Vector3(feet.x, Mathf.Clamp(eye.y, feet.y, target.ViewPoint.position.y), feet.z);
-            float limit = _director.Config.catchRangeMeters + CatchLagAllowance;
-            if ((nearest - eye).sqrMagnitude > limit * limit) return;
-
+            if (!InReach(peer.Actor, target)) return;
             target.ReceiveDamage(new DamageInfo(peer.Actor.Id, DamageType.Melee, 50f));
         }
     }

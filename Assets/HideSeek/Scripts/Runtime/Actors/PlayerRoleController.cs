@@ -54,6 +54,9 @@ namespace Game.HideSeek
 
         public void TeleportTo(Vector3 position, float yawDegrees) => _control?.TeleportTo(position, yawDegrees);
 
+        /// <summary>A shove from another Hider (velocity in metres per second).</summary>
+        public void Push(Vector3 velocity) => _control?.Push(velocity);
+
         private void ApplyControl(bool enabled)
         {
             ControlEnabled = enabled;

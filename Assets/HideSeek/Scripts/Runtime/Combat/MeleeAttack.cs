@@ -5,8 +5,9 @@ using UnityEngine;
 namespace Game.HideSeek
 {
     /// <summary>
-    /// Click-to-catch, and smashing windows. Only the Seeker can catch: the actor under the crosshair, within
+    /// Click-to-catch, shoving, and smashing windows. Only the Seeker can catch: the actor under the crosshair, within
     /// <see cref="Range"/> and not behind a wall, gets a Melee hit; the match rules turn that into a catch.
+    /// A Hider clicking another Hider in the same reach shoves them back (strength: hiderPushSpeedMetersPerSecond).
     /// Anyone who can move and isn't caught can swing at a window pane (<see cref="BreakableGlass"/>) to break it.
     /// Humans trigger it with left click through <see cref="InputGate.AttackPressed"/>; bots call <see cref="TryAttack"/>.
     /// </summary>
@@ -42,6 +43,8 @@ namespace Game.HideSeek
         public event Action<HideSeekActor> Hit;
         /// <summary>The Seeker tried to swing but may not yet (cooldown, or still blind). Only for feedback.</summary>
         public event Action Declined;
+        /// <summary>This Hider's click shoved another Hider.</summary>
+        public event Action<HideSeekActor> Pushed;
         /// <summary>This swing broke a window pane.</summary>
         public event Action<BreakableGlass> BrokeGlass;
 
@@ -67,6 +70,7 @@ namespace Game.HideSeek
         public bool TryAttack()
         {
             bool canCatch = _role.CanAttack;
+            bool canPush = _role.ControlEnabled && !_role.IsCaught && _role.Role == Role.Hider;
             bool canSwing = canCatch || (_role.ControlEnabled && !_role.IsCaught && _role.Role != Role.Seeker);
             if (!canSwing || Time.time < _nextAllowedTime)
             {
@@ -78,8 +82,9 @@ namespace Game.HideSeek
 
             Vector3 origin = _aim.position;
             Vector3 direction = _aim.forward;
-            if (!canCatch || !TryCatch(origin, direction)) return TryBreakGlass(origin, direction);
-            return true;
+            if (canCatch && TryCatch(origin, direction)) return true;
+            if (canPush && TryPush(origin, direction)) return true;
+            return TryBreakGlass(origin, direction);
         }
 
         /// <summary>The first thing the swing meets, if it is a whole window pane in reach, breaks.</summary>
@@ -97,23 +102,38 @@ namespace Game.HideSeek
 
         private bool TryCatch(Vector3 origin, Vector3 direction)
         {
-            // Exact aim wins; the tolerance only helps when the crosshair is just off the body.
-            int count = Physics.RaycastNonAlloc(origin, direction, _hits, _range, _targetMask, QueryTriggerInteraction.Ignore);
-            HideSeekActor best = NearestReachable(origin, count);
-            if (best == null && _aimTolerance > 0f)
-            {
-                count = Physics.SphereCastNonAlloc(origin, _aimTolerance, direction, _hits, _range, _targetMask, QueryTriggerInteraction.Ignore);
-                best = NearestReachable(origin, count);
-            }
-
+            HideSeekActor best = Aimed(origin, direction, hidersOnly: false);
             if (best == null) return false;
             best.ReceiveDamage(new DamageInfo(_owner.Id, DamageType.Melee, _damage));
             Hit?.Invoke(best);
             return true;
         }
 
+        /// <summary>Another Hider under the crosshair, in catch reach: the host shoves them away from us.</summary>
+        private bool TryPush(Vector3 origin, Vector3 direction)
+        {
+            HideSeekActor best = Aimed(origin, direction, hidersOnly: true);
+            if (best == null) return false;
+            best.RequestPush(_owner.Id);
+            Pushed?.Invoke(best);
+            return true;
+        }
+
+        /// <summary>The actor under the crosshair. Exact aim wins; the tolerance only helps when the crosshair is just off the body.</summary>
+        private HideSeekActor Aimed(Vector3 origin, Vector3 direction, bool hidersOnly)
+        {
+            int count = Physics.RaycastNonAlloc(origin, direction, _hits, _range, _targetMask, QueryTriggerInteraction.Ignore);
+            HideSeekActor best = NearestReachable(origin, count, hidersOnly);
+            if (best == null && _aimTolerance > 0f)
+            {
+                count = Physics.SphereCastNonAlloc(origin, _aimTolerance, direction, _hits, _range, _targetMask, QueryTriggerInteraction.Ignore);
+                best = NearestReachable(origin, count, hidersOnly);
+            }
+            return best;
+        }
+
         /// <summary>Closest hit actor that is in range and has no wall or closed door in the way.</summary>
-        private HideSeekActor NearestReachable(Vector3 origin, int count)
+        private HideSeekActor NearestReachable(Vector3 origin, int count, bool hidersOnly)
         {
             HideSeekActor best = null;
             float bestDistance = _range;
@@ -126,6 +146,7 @@ namespace Game.HideSeek
 
                 var actor = _hits[i].collider.GetComponentInParent<HideSeekActor>();
                 if (actor == null || actor == _owner) continue;
+                if (hidersOnly && (actor.RoleController.Role != Role.Hider || actor.RoleController.IsCaught)) continue;
                 if (_obstructionMask.value != 0
                     && Physics.Linecast(origin, _hits[i].point, _obstructionMask, QueryTriggerInteraction.Ignore)) continue;
 

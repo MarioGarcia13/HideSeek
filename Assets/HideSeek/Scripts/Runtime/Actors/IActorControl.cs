@@ -12,5 +12,8 @@ namespace Game.HideSeek
         void SetCaught(bool caught);
 
         void TeleportTo(Vector3 feetPosition, float yawDegrees);
+
+        /// <summary>A shove: adds this velocity (metres per second), which friction then slows down.</summary>
+        void Push(Vector3 velocity);
     }
 }

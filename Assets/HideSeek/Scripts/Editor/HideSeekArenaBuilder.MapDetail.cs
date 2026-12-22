@@ -116,7 +116,7 @@ namespace Game.HideSeek.EditorTools
             var boxes = LoadMapBoxes();
             var toon = Shader.Find(ToonShaderIds.ShaderName);
             int swapped = 0, created = 0;
-            foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
             {
                 var mesh = filter.sharedMesh;
                 if (mesh == null) continue;
@@ -208,6 +208,8 @@ namespace Game.HideSeek.EditorTools
             float r = Mathf.Min(MapBevel, thinnest * MapBevelShare);
             bool round = r >= 0.002f;
             Vector3 half = size * 0.5f;
+            // A piece can be zero thick (scale 0 on one axis): divide by at least 1 mm, or that axis turns NaN.
+            var unit = new Vector3(Mathf.Max(size.x, 0.001f), Mathf.Max(size.y, 0.001f), Mathf.Max(size.z, 0.001f));
             Vector3 innerHalf = half - Vector3.one * (round ? r : 0f);
             var vertices = new List<Vector3>(96);
             var normals = new List<Vector3>(96);
@@ -246,10 +248,10 @@ namespace Game.HideSeek.EditorTools
                             }
                             // Into the unit cube: positions divide by the size, normals multiply by it (the transform
                             // scales them back), tangents divide like positions.
-                            vertices.Add(new Vector3(p.x / size.x, p.y / size.y, p.z / size.z));
-                            normals.Add(Vector3.Scale(normal, size).normalized);
+                            vertices.Add(new Vector3(p.x / unit.x, p.y / unit.y, p.z / unit.z));
+                            normals.Add(Vector3.Scale(normal, unit).normalized);
                             var tangent = Vector3.zero;
-                            tangent[a] = 1f / size[a];
+                            tangent[a] = 1f / unit[a];
                             tangents.Add(new Vector4(tangent.x, tangent.y, tangent.z, 0f).normalized + new Vector4(0f, 0f, 0f, 1f));
                             uvs.Add(new Vector2(p[a], p[b]));
                         }

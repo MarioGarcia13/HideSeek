@@ -68,5 +68,11 @@ namespace Game.HideSeek
         {
             _authority?.SubmitDamage(this, info);
         }
+
+        /// <summary>Report that another Hider clicked this one. The host decides whether it shoves.</summary>
+        public void RequestPush(ActorId source)
+        {
+            _authority?.SubmitPush(this, source);
+        }
     }
 }

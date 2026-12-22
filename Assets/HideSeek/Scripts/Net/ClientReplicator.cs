@@ -38,6 +38,7 @@ namespace Game.HideSeek.Net
             messages.RegisterNamedMessageHandler(NetProtocol.Welcome, OnWelcome);
             messages.RegisterNamedMessageHandler(NetProtocol.State, OnState);
             messages.RegisterNamedMessageHandler(NetProtocol.Teleport, OnTeleport);
+            messages.RegisterNamedMessageHandler(NetProtocol.Push, OnPushed);
             messages.RegisterNamedMessageHandler(NetProtocol.Door, OnDoor);
             messages.RegisterNamedMessageHandler(NetProtocol.Glass, OnGlass);
             messages.RegisterNamedMessageHandler(NetProtocol.Poses, OnPoses);
@@ -91,6 +92,7 @@ namespace Game.HideSeek.Net
             _match = new ReplicatedMatch(_director.Channel, config, new ActorId(myId),
                 id => AcquireBody(id, myId), (id, body) => body.gameObject.SetActive(false));
             _match.CatchRequested += OnCatchRequested;
+            _match.PushRequested += OnPushRequested;
             _match.FallReported += OnFallReported;
             HingedInteractable.RemoteRequest = OnDoorRequested;
             BreakableGlass.RemoteRequest = OnGlassRequested;
@@ -141,6 +143,13 @@ namespace Game.HideSeek.Net
             _placed = true;
         }
 
+        private void OnPushed(ulong sender, FastBufferReader reader)
+        {
+            if (_match == null) return;
+            reader.ReadValueSafe(out Vector3 velocity);
+            if (NetProtocol.IsFinite(velocity) && velocity.sqrMagnitude < 2500f) _director.LocalActor.RoleController.Push(velocity);
+        }
+
         private void OnDoor(ulong sender, FastBufferReader reader)
         {
             reader.ReadValueSafe(out byte index);
@@ -173,6 +182,14 @@ namespace Game.HideSeek.Net
         {
             using var writer = NetProtocol.Writer(16);
             writer.WriteValueSafe((byte)ClientRequest.Catch);
+            writer.WriteValueSafe(target.Value);
+            SendRequest(writer);
+        }
+
+        private void OnPushRequested(ActorId target)
+        {
+            using var writer = NetProtocol.Writer(16);
+            writer.WriteValueSafe((byte)ClientRequest.Push);
             writer.WriteValueSafe(target.Value);
             SendRequest(writer);
         }

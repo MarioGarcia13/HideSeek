@@ -6,5 +6,6 @@
     "hiderMaxHealth": 100,
     "roundEndDelaySeconds": 5,
     "catchRangeMeters": 2.5,
+    "hiderPushSpeedMetersPerSecond": 6,
     "randomSeed": 0
 }

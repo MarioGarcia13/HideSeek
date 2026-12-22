@@ -4,6 +4,7 @@
     "references": [
         "Game.HideSeek.Core",
         "Game.HideSeek.Net",
+        "Game.Player",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

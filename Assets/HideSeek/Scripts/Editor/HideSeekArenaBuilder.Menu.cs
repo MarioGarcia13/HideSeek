@@ -590,17 +590,17 @@ namespace Game.HideSeek.EditorTools
             DarkAt(body, "NameLabel", "Your name", 30f, new Vector2(70f, -100f), new Vector2(400f, 40f));
             Set(menu, "_nameInput", MenuField(body, resources, "NameInput", "Type your name", new Vector2(70f, -146f), 500f));
 
-            DarkAt(body, "HostLabel", "Host a game", 30f, new Vector2(70f, -260f), new Vector2(500f, 40f));
-            Chunky(body, "Button_HostOnline", "HOST ONLINE", Sky, 34f, TopLeft, new Vector2(320f, -352f), new Vector2(500f, 84f), 1f, menu.ClickHostOnline);
-            Chunky(body, "Button_HostDirect", "HOST ON MY NETWORK", Sky, 30f, TopLeft, new Vector2(320f, -458f), new Vector2(500f, 84f), -1f, menu.ClickHostDirect);
-            DarkAt(body, "HostNote", "Online gives you a code to send your friend.\nOn my network is for the same Wi-Fi.", 22f,
+            DarkAt(body, "HostLabel", "Create a lobby", 30f, new Vector2(70f, -260f), new Vector2(500f, 40f));
+            Chunky(body, "Button_HostOnline", "CREATE LOBBY", Sky, 34f, TopLeft, new Vector2(320f, -352f), new Vector2(500f, 84f), 1f, menu.ClickHostOnline);
+            Chunky(body, "Button_HostDirect", "LOBBY ON MY NETWORK", Sky, 30f, TopLeft, new Vector2(320f, -458f), new Vector2(500f, 84f), -1f, menu.ClickHostDirect);
+            DarkAt(body, "HostNote", MainMenuHostNote, 22f,
                 new Vector2(70f, -514f), new Vector2(520f, 80f), TextAlignmentOptions.TopLeft, FontStyles.Normal);
 
-            DarkAt(body, "JoinLabel", "Join a friend", 30f, new Vector2(640f, -260f), new Vector2(500f, 40f));
+            DarkAt(body, "JoinLabel", "Join a lobby", 30f, new Vector2(640f, -260f), new Vector2(500f, 40f));
             var code = MenuField(body, resources, "CodeInput", "Friend's code", new Vector2(640f, -308f), 470f);
             code.characterLimit = 12;
             Set(menu, "_codeInput", code);
-            Chunky(body, "Button_Join", "JOIN", Sun, 34f, TopLeft, new Vector2(875f, -424f), new Vector2(470f, 80f), 1f, menu.ClickJoinOnline);
+            Chunky(body, "Button_Join", "JOIN LOBBY", Sun, 34f, TopLeft, new Vector2(875f, -424f), new Vector2(470f, 80f), 1f, menu.ClickJoinOnline);
             var address = MenuField(body, resources, "AddressInput", "Host's IP address", new Vector2(640f, -494f), 470f);
             address.characterLimit = 45;
             Set(menu, "_addressInput", address);

@@ -19,6 +19,8 @@ namespace Game.HideSeek
 
         /// <summary>The local Seeker clicked this player. The host decides whether it counts.</summary>
         public event Action<ActorId> CatchRequested;
+        /// <summary>The local Hider clicked another Hider (target id).</summary>
+        public event Action<ActorId> PushRequested;
         /// <summary>The local player landed hard (damage amount).</summary>
         public event Action<float> FallReported;
 
@@ -134,6 +136,11 @@ namespace Game.HideSeek
         {
             if (info.Type == DamageType.Melee && info.Source == LocalActorId) CatchRequested?.Invoke(target.Id);
             else if (info.Type == DamageType.Fall && target.Id == LocalActorId) FallReported?.Invoke(info.Amount);
+        }
+
+        public void SubmitPush(HideSeekActor target, ActorId source)
+        {
+            if (source == LocalActorId && target != null) PushRequested?.Invoke(target.Id);
         }
     }
 }

@@ -65,6 +65,21 @@ namespace Game.Player
         [Tooltip("Seconds to go from standing to fully crouched on the ground. In the air, crouching is instant.")]
         [SerializeField, Range(0f, 0.5f)] private float _duckTime = 0.2f;
 
+        [Header("Bhop Stamina")]
+        [Tooltip("Off = no stamina: strafing speed is never limited.")]
+        [SerializeField] private bool _staminaEnabled = true;
+        [Tooltip("Speed (units/s) gained by air strafing above the running speed that empties a full bar. " +
+                 "Lower = runs out sooner. Only speed above MaxSpeed counts, so ordinary jumps cost nothing.")]
+        [SerializeField, Range(25f, 2000f)] private float _staminaStrafeGain = 250f;
+        [Tooltip("Share of the bar (0..1) every jump costs. 0 = only strafing speed costs stamina.")]
+        [SerializeField, Range(0f, 0.5f)] private float _staminaJumpCost = 0f;
+        [Tooltip("Seconds held to walking speed once the bar is empty.")]
+        [SerializeField, Range(0f, 5f)] private float _staminaExhaustedSeconds = 1f;
+        [Tooltip("Share of the bar refilled per second.")]
+        [SerializeField, Range(0.05f, 5f)] private float _staminaRegenPerSecond = 0.35f;
+        [Tooltip("Seconds without strafing gains before the bar starts refilling.")]
+        [SerializeField, Range(0f, 5f)] private float _staminaRegenDelay = 0.75f;
+
         public float TickRate => _tickRate;
         public float MaxSpeed => _maxSpeed;
         public float WalkSpeedMultiplier => _walkSpeedMultiplier;
@@ -86,6 +101,12 @@ namespace Game.Player
         public float CrouchEyeHeight => _crouchEyeHeight;
         public float CrouchSpeedMultiplier => _crouchSpeedMultiplier;
         public float DuckTime => _duckTime;
+        public bool StaminaEnabled => _staminaEnabled;
+        public float StaminaStrafeGain => _staminaStrafeGain;
+        public float StaminaJumpCost => _staminaJumpCost;
+        public float StaminaExhaustedSeconds => _staminaExhaustedSeconds;
+        public float StaminaRegenPerSecond => _staminaRegenPerSecond;
+        public float StaminaRegenDelay => _staminaRegenDelay;
 
         private void OnValidate()
         {

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Game.HideSeek.Net
 {
     /// <summary>What a connected player asks the host to do.</summary>
-    internal enum ClientRequest : byte { Catch, FallDamage, UseDoor, BreakGlass }
+    internal enum ClientRequest : byte { Catch, FallDamage, UseDoor, BreakGlass, Push }
 
     /// <summary>
     /// Message names and byte layouts shared by host and client. Raise <see cref="Version"/> whenever a layout changes,
@@ -17,7 +17,7 @@ namespace Game.HideSeek.Net
     /// </summary>
     internal static class NetProtocol
     {
-        public const byte Version = 5;
+        public const byte Version = 6;
         public const int MaxPlayers = 4;
         public const int MaxNameLength = 16;
         public const float PoseInterval = 1f / 30f;
@@ -26,6 +26,7 @@ namespace Game.HideSeek.Net
         public const string Welcome = "hs.welcome";     // host -> client: your id, config, door angles
         public const string State = "hs.state";         // host -> client: snapshot + one event
         public const string Teleport = "hs.teleport";   // host -> client: go here
+        public const string Push = "hs.push";           // host -> client: another Hider shoved you (velocity)
         public const string Door = "hs.door";           // host -> client: door angle
         public const string Glass = "hs.glass";         // host -> client: which window panes are broken
         public const string Poses = "hs.poses";         // host -> client: where everyone is
@@ -133,6 +134,8 @@ namespace Game.HideSeek.Net
         public static bool IsFinite(in ActorPose p)
             => float.IsFinite(p.Position.x) && float.IsFinite(p.Position.y) && float.IsFinite(p.Position.z)
                && float.IsFinite(p.Yaw) && float.IsFinite(p.Pitch) && float.IsFinite(p.EyeHeight);
+
+        public static bool IsFinite(in Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
         public static ActorPose PoseOf(HideSeekActor actor)
         {

@@ -16,6 +16,10 @@ namespace Game.HideSeek
 
         /// <summary>(feet position, yaw) The host moved this player; their machine must be told.</summary>
         public event Action<Vector3, float> Teleported;
+        /// <summary>(velocity, metres per second) The host shoved this player; their machine must be told.</summary>
+        public event Action<Vector3> Pushed;
+
+        public void Push(Vector3 velocity) => Pushed?.Invoke(velocity);
 
         public void SetControlEnabled(bool enabled) { }
 

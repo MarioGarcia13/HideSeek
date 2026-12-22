@@ -36,6 +36,8 @@ namespace Game.Player
         public event Action<float> Landed;
         /// <summary>Fires when the hull switches between standing (false) and crouched (true).</summary>
         public event Action<bool> CrouchChanged;
+        /// <summary>Fires when the bhop stamina bar runs out (the player is held to walking speed).</summary>
+        public event Action Exhausted;
 
         private readonly Vector3[] _planes = new Vector3[MaxBumps];
         private BoxHull _hull;
@@ -50,6 +52,9 @@ namespace Game.Player
         private float _previousFrameYaw;
         private Vector3 _previousEye;
         private Vector3 _currentEye;
+        private float _stamina = 1f;                // 0..1
+        private float _exhaustedTimer;              // > 0: held to walking speed
+        private float _regenTimer;                  // > 0: waiting to refill
 
         public MovementSettings Settings => _settings;
         public Vector3 Velocity => _velocity;
@@ -57,6 +62,25 @@ namespace Game.Player
         public bool IsGrounded => _grounded;
         public bool IsCrouched => _ducked;
         public float TickInterval => 1f / _settings.TickRate;
+        /// <summary>Bhop stamina, 0 (empty) to 1 (full). Air strafing above running speed uses it up.</summary>
+        public float Stamina => _stamina;
+        /// <summary>True while the empty bar holds the player to walking speed.</summary>
+        public bool IsExhausted => _exhaustedTimer > 0f;
+
+        /// <summary>Adds speed in units per second (a shove). A push upward faster than 140 lifts the player off the ground.</summary>
+        public void AddVelocity(Vector3 unitsPerSecond)
+        {
+            _velocity += unitsPerSecond;
+            if (_velocity.y > LeaveGroundSpeed) _grounded = false;
+        }
+
+        /// <summary>Refills the bar and ends any exhaustion (new round, respawn).</summary>
+        public void RestoreStamina()
+        {
+            _stamina = 1f;
+            _exhaustedTimer = 0f;
+            _regenTimer = 0f;
+        }
 
         /// <summary>
         /// Eye position blended between the last two ticks. Perfectly smooth, but always up to one tick behind.
@@ -108,12 +132,13 @@ namespace Game.Player
             _input = source;
         }
 
-        /// <summary>Moves the player instantly (respawn, tests) and clears velocity and camera smoothing.</summary>
+        /// <summary>Moves the player instantly (respawn, tests), clears velocity and camera smoothing and refills stamina.</summary>
         public void Teleport(Vector3 feetPosition)
         {
             transform.position = feetPosition;
             _grounded = false;
             _velocity = Vector3.zero;
+            RestoreStamina();
             ResetInterpolation();
         }
 
@@ -173,7 +198,7 @@ namespace Game.Player
             Vector3 wishDirection = wishVelocity.normalized;
 
             // Crouch slows you only on the ground (Source HandleDuckingSpeedCrop); in the air it keeps full strafe power.
-            float speedScale = command.WalkHeld ? _settings.WalkSpeedMultiplier : 1f;
+            float speedScale = command.WalkHeld || IsExhausted ? _settings.WalkSpeedMultiplier : 1f;
             if (_grounded && _ducked)
                 speedScale = Mathf.Min(speedScale, Mathf.Lerp(1f, _settings.CrouchSpeedMultiplier, _duckAmount));
             float wishSpeed = Mathf.Min(wishVelocity.magnitude, _settings.MaxSpeed * speedScale);
@@ -189,6 +214,7 @@ namespace Game.Player
                 jumpedThisTick = true;
                 _jumpBufferTimer = 0f;
                 Jumped?.Invoke();
+                SpendStamina(_settings.StaminaJumpCost);
             }
 
             float halfGravity = 0.5f * _settings.Gravity * dt;
@@ -200,10 +226,15 @@ namespace Game.Player
             }
             else
             {
+                float speedBefore = HorizontalSpeed;
                 AirAccelerate(wishDirection, wishSpeed, _settings.AirAccelerate, dt);
+                // Strafing speed above running speed costs stamina; an ordinary jump never goes above it.
+                float gained = HorizontalSpeed - Mathf.Max(speedBefore, _settings.MaxSpeed);
+                if (gained > 0f && _settings.StaminaStrafeGain > 0f) SpendStamina(gained / _settings.StaminaStrafeGain);
                 _velocity.y -= halfGravity;             // Source StartGravity
             }
 
+            if (IsExhausted) LimitToWalkSpeed();
             ClampVelocity();
 
             float fallSpeed = -_velocity.y;
@@ -231,6 +262,51 @@ namespace Game.Player
             }
 
             _jumpBufferTimer -= dt;
+            TickStamina(dt);
+        }
+
+        private void SpendStamina(float amount)
+        {
+            if (!_settings.StaminaEnabled || amount <= 0f || IsExhausted) return;
+            _stamina -= amount;
+            _regenTimer = _settings.StaminaRegenDelay;
+            if (_stamina > 0f) return;
+            _stamina = 0f;
+            _exhaustedTimer = _settings.StaminaExhaustedSeconds;
+            if (IsExhausted) LimitToWalkSpeed();
+            Exhausted?.Invoke();
+        }
+
+        private void TickStamina(float dt)
+        {
+            if (!_settings.StaminaEnabled)
+            {
+                _stamina = 1f;
+                _exhaustedTimer = 0f;
+                return;
+            }
+            if (_exhaustedTimer > 0f)
+            {
+                _exhaustedTimer -= dt;
+                return;
+            }
+            if (_regenTimer > 0f)
+            {
+                _regenTimer -= dt;
+                return;
+            }
+            _stamina = Mathf.Min(1f, _stamina + _settings.StaminaRegenPerSecond * dt);
+        }
+
+        // Empty bar: no faster than walking. Only the horizontal speed; a fall keeps falling.
+        private void LimitToWalkSpeed()
+        {
+            float limit = _settings.MaxSpeed * _settings.WalkSpeedMultiplier;
+            float speed = HorizontalSpeed;
+            if (speed <= limit) return;
+            float scale = limit / speed;
+            _velocity.x *= scale;
+            _velocity.z *= scale;
         }
 
         private float StepHeight => _settings.StepHeight * UnitsToMeters;

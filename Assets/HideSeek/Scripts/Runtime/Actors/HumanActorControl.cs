@@ -32,6 +32,11 @@ namespace Game.HideSeek
             _body.enabled = !caught;
         }
 
+        public void Push(Vector3 velocity)
+        {
+            if (_motor.enabled) _motor.AddVelocity(velocity / MovementSettings.UnitsToMeters);
+        }
+
         public void TeleportTo(Vector3 feetPosition, float yawDegrees)
         {
             _look.SetRotation(yawDegrees, 0f);

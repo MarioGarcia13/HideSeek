@@ -431,6 +431,7 @@ namespace Game.HideSeek.EditorTools
 
             // Dynamic HUD.
             var hud = CreateCanvas(ui, "Canvas_HUD", 20, raycaster: false);
+            AddStaminaBar(hud, human.Actor.GetComponent<SourceMotor>());
 
             var countdownRoot = new GameObject("Countdown", typeof(RectTransform)).GetComponent<RectTransform>();
             countdownRoot.SetParent(hud, false);

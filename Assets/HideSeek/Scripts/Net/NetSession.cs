@@ -82,7 +82,7 @@ namespace Game.HideSeek.Net
                 if (!StillConnecting()) return;
                 CreateNetworkManager(playerName).SetRelayServerData(allocation.ToRelayServerData("dtls"));
                 JoinCode = code;
-                StartHosting(playerName, "Send this code to your friend.");
+                StartHosting(playerName, "Copy the code and send it to your friend. Start when everyone is here.");
             }
             catch (Exception e) { Fail(Explain(e)); }
         }
@@ -112,7 +112,7 @@ namespace Game.HideSeek.Net
         {
             if (!Begin("Starting...")) return;
             CreateNetworkManager(playerName).SetConnectionData("127.0.0.1", port, "0.0.0.0");
-            StartHosting(playerName, $"Friends on your network can join with this PC's IP address (UDP port {port}).");
+            StartHosting(playerName, $"Friends on your network join this lobby with this PC's IP address (UDP port {port}). Start when everyone is here.");
         }
 
         public void JoinDirect(string address, string playerName, ushort port = DefaultPort)
@@ -290,7 +290,7 @@ namespace Game.HideSeek.Net
                 case SessionState.Connecting:
                     if (_client == null || !_client.Joined) break;
                     State = SessionState.Joined;
-                    SetStatus("Connected. The host starts the match.");
+                    SetStatus("In the lobby. Waiting for the host to start...");
                     break;
                 case SessionState.Hosting:
                     _host.Tick(Time.unscaledDeltaTime);

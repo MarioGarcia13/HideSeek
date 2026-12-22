@@ -19,6 +19,10 @@ namespace Game.HideSeek
         private bool _caught;
         private bool _puppet;
         private NavMeshPath _path;
+        private Vector3 _push;                          // metres per second, slowed like a player's ground friction
+
+        private const float PushFriction = 5.2f;        // CS2 sv_friction, so bots slide as far as players
+        private const float PushStopSpeed = 0.1f;
 
         public NavMeshAgent Agent => _agent;
         public bool ControlEnabled { get; private set; } = true;
@@ -67,6 +71,24 @@ namespace Game.HideSeek
             transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
             if (_agent.enabled && _agent.isOnNavMesh) _agent.Warp(feetPosition);
             else transform.position = feetPosition;
+        }
+
+        public void Push(Vector3 velocity)
+        {
+            velocity.y = 0f;
+            _push += velocity;
+        }
+
+        private void Update()
+        {
+            if (_push.sqrMagnitude < PushStopSpeed * PushStopSpeed)
+            {
+                _push = Vector3.zero;
+                return;
+            }
+            float dt = Time.deltaTime;
+            if (!_caught && _agent.enabled && _agent.isOnNavMesh) _agent.Move(_push * dt);   // stays on the navmesh
+            _push *= Mathf.Max(0f, 1f - PushFriction * dt);
         }
 
         public void MoveTo(Vector3 destination)

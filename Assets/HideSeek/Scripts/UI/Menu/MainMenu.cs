@@ -106,8 +106,8 @@ namespace Game.HideSeek.UI
 #endif
         }
 
-        public void ClickHostOnline() => OpenMaps(GameLaunch.Mode.HostOnline, "HOST ONLINE  -  PICK A MAP");
-        public void ClickHostDirect() => OpenMaps(GameLaunch.Mode.HostDirect, "HOST ON MY NETWORK  -  PICK A MAP");
+        public void ClickHostOnline() => OpenMaps(GameLaunch.Mode.HostOnline, "CREATE LOBBY  -  PICK A MAP");
+        public void ClickHostDirect() => OpenMaps(GameLaunch.Mode.HostDirect, "LOBBY ON MY NETWORK  -  PICK A MAP");
 
         public void ClickJoinOnline()
         {

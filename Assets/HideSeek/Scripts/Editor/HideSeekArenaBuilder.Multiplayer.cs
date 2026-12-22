@@ -153,6 +153,7 @@ namespace Game.HideSeek.EditorTools
             Set(menu, "_botsButton", bots);
             Set(menu, "_botsLabel", bots.GetComponentInChildren<TMP_Text>());
             Set(menu, "_leaveLabel", leave.GetComponentInChildren<TMP_Text>());
+            AddLobby(menu);
         }
 
         /// <summary>Adds (or refreshes) the volume sliders in the open scene's F2 menu; nothing else changes.</summary>

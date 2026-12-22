@@ -23,6 +23,8 @@ namespace Game.HideSeek.Core
         public float roundEndDelaySeconds = 5f;
         /// <summary>How close (metres, eyes to body) the Seeker must be for a left click to catch. Applies to bots too.</summary>
         public float catchRangeMeters = 2.5f;
+        /// <summary>How hard a Hider's click shoves another Hider (metres per second; about 0.9 m of slide at 6). Same reach as a catch.</summary>
+        public float hiderPushSpeedMetersPerSecond = 6f;
         /// <summary>0 = different every run. Any other value makes seeker picks repeatable.</summary>
         public int randomSeed;
 
@@ -36,6 +38,7 @@ namespace Game.HideSeek.Core
             hiderMaxHealth = Clamp(nameof(hiderMaxHealth), hiderMaxHealth, 1f, 1000000f, 100f, warnings);
             roundEndDelaySeconds = Clamp(nameof(roundEndDelaySeconds), roundEndDelaySeconds, 0f, 60f, 5f, warnings);
             catchRangeMeters = Clamp(nameof(catchRangeMeters), catchRangeMeters, MinCatchRange, MaxCatchRange, 2.5f, warnings);
+            hiderPushSpeedMetersPerSecond = Clamp(nameof(hiderPushSpeedMetersPerSecond), hiderPushSpeedMetersPerSecond, 0f, 30f, 6f, warnings);
         }
 
         public HideSeekConfig Clone() => (HideSeekConfig)MemberwiseClone();
