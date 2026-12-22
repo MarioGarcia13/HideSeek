@@ -34,10 +34,13 @@ CBUFFER_START(UnityPerMaterial)
     half _DetailOcclusion;
     half _EdgeHighlight;
     half _RoughnessResponse;
+    float _DetailTiling;            // world-tiled detail (maps): tiles per metre
+    half _DetailSpace;              // 0 = world position, 1 = the object's own (moving pieces: doors)
     half4 _EmissionColor;           // the hit flash (FeedbackEffects) drives this per renderer
 CBUFFER_END
 
-// High-detail models: baked maps in the second UV (the first is the flat-colour palette). One sampler for both.
+// High-detail models: baked maps in the second UV (the first is the flat-colour palette). Map surfaces (walls, floors)
+// use the same two maps as tiling textures laid on in world space instead (_DETAIL_WORLD). One sampler for both.
 TEXTURE2D(_DetailNormalMap);    SAMPLER(sampler_DetailNormalMap);
 TEXTURE2D(_DetailMaskMap);
 

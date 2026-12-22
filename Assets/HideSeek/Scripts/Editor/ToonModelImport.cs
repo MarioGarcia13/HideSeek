@@ -51,7 +51,7 @@ namespace Game.HideSeek.EditorTools
         /// Baked detail maps larger than a character's 1024: one atlas for a whole prop set
         /// (ArtSource/Scripts/hd_props.py).
         /// </summary>
-        private static readonly (string prefix, int size)[] DetailMapSizes = { ("T_Street_", 4096), ("T_Outdoor_", 4096), ("T_Office_", 2048), ("T_Medical_", 2048) };
+        private static readonly (string prefix, int size)[] DetailMapSizes = { ("T_Street_", 4096), ("T_Outdoor_", 4096), ("T_Office_", 2048), ("T_Medical_", 2048), ("T_Map", 1024) };
 
         /// <summary>How many reduced levels Unity makes below LOD0: two (LOD1 about 50%, LOD2 about 25%, the Style Bible's targets).</summary>
         public const int MeshLodLimit = 2;

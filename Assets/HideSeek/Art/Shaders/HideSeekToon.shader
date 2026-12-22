@@ -31,6 +31,9 @@ Shader "HideSeek/Toon"
 
         [Header(Surface detail)]
         [Toggle(_DETAIL_MAPS)] _DetailMaps("Detail Maps (second UV)", Float) = 0
+        [Toggle(_DETAIL_WORLD)] _DetailWorld("Detail Maps (tiled in world space)", Float) = 0
+        _DetailTiling("Detail Tiles Per Metre", Float) = 0.25
+        _DetailSpace("Detail Space (0 world, 1 object)", Range(0, 1)) = 0
         [NoScaleOffset][Normal] _DetailNormalMap("Detail Normal", 2D) = "bump" {}
         [NoScaleOffset] _DetailMaskMap("Detail Mask (R occlusion, G curvature, B roughness)", 2D) = "white" {}
         _DetailNormalStrength("Detail Normal Strength", Range(0, 2)) = 0
@@ -70,6 +73,7 @@ Shader "HideSeek/Toon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #pragma shader_feature_local _DETAIL_MAPS
+            #pragma shader_feature_local _DETAIL_WORLD
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 

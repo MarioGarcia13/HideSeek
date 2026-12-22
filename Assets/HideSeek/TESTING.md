@@ -529,3 +529,41 @@ Fairness, Hider beside medical props at 12 spots in Medical Plaza, four sides, o
 Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log (37 lines).
 
 Not tested: by a person playing; online; a match inside a player build; GPU time.
+
+## High detail pass, model 7: maps (2026-12-21)
+
+Map pieces (Unity's cube scaled to size) in Medical Plaza (1,455), Spiral Park (556) and the Arena (85) are now rounded boxes, one per size (748 sizes in `ENV_MapBoxes.asset`, 108 triangles each: edges rounded 2.5 cm in two segments). Glass keeps the plain cube. 50 map materials have tiling surface detail in 15 families (`ST_Map<Family>`, `T_Map<Family>_Normal` / `_Mask`, 1024 px over 4 m = 256 px/m), laid on in world space by the toon shader's new `_DETAIL_WORLD` mode (doors in object space). Backup of the shader, profiles, materials and the three scenes: scratchpad/hd_backup_m7.
+
+Scenes: only the 2,096 mesh references changed (git diff shows no other line). BoxColliders keep their own size, so every collision is unchanged.
+
+Found and fixed:
+- Unity's cube has no UV7, and the toon shader reads its smoothed normal from UV7: the old map pieces were shaded with whatever the GPU bound there. The rounded boxes carry zeros ("use the vertex normal"). A cube given zeros renders the same as the rounded box (mean difference -0.03 of 255); the plain cube was 5.9 darker on the test wall.
+- Asphalt came out nearly flat and the roof read as bricks in the first bake; both redrawn.
+- The boxes were first named `MAP_`, which is the menu-picture prefix; moved to `Art/Models/Environment/ENV_MapBoxes.asset` (scene references kept).
+
+Fairness, Hider beside each surface family, four sides, new / old. Medical Plaza (brick east, brick west, plaster, corridor, tile, wood, carpet, grass, terrace, asphalt, tunnel): 100.1 / 100.6, 106.6 / 107.4, 100.3 / 100.8, 61.9 / 61.9, 61.6 / 61.6, 109.9 / 109.9, 79.5 / 80.6, 54.4 / 54.9, 79.5 / 79.5, 54.2 / 54.4, 69.7 / 70.0. Spiral Park (brick, bank wall, stone, hedge, sidewalk, marble, gravel, grass, asphalt, concrete, carpet): 52.7 / 53.2, 80.1 / 80.1, 78.4 / 78.4, 70.0 / 69.7, 66.7 / 66.7, 47.2 / 47.2, 79.4 / 79.4, 77.4 / 77.4, 77.4 / 77.4, 113.5 / 110.0, 55.0 / 55.0. Within 1.4% at 21 of 22 spots; at the concrete spot (in the open on grass) the Hider is 3.2% brighter, and the same with the new shapes and the old flat surfaces (109.9), so it comes from the rounded shapes, most likely a shadow edge moved by the rounding. Around the Hider: within 2.5% in Medical Plaza, within 4% in Spiral Park (beside the brick pump house 76.3 / 73.4: the wall itself now has brick texture).
+
+Performance, play mode, each map loaded old, then new, then new again (static batching merges the map at load, so the meshes cannot be swapped during play). Main thread frame (CPU):
+
+| View | Vertices | SetPass | Main thread frame |
+|---|---|---|---|
+| Medical: brick | 743k / 857k | 43 / 51 | 1.41 / 1.57 ms |
+| Medical: corridor | 519k / 595k | 41 / 52 | 1.34 / 1.61 ms |
+| Medical: tile, upstairs | 2,551k / 2,810k | 82 / 91 | 1.99 / 2.18 ms |
+| Medical: wood, upstairs | 1,873k / 2,122k | 63 / 73 | 1.68 / 1.90 ms |
+| Medical: carpet | 385k / 433k | 35 / 44 | 1.28 / 1.53 ms |
+| Medical: grass | 2,901k / 3,264k | 105 / 114 | 2.12 / 2.33 ms |
+| Medical: street | 1,694k / 1,822k | 57 / 66 | 1.60 / 1.83 ms |
+| Medical: west brick | 2,329k / 2,527k | 76 / 84 | 1.76 / 2.02 ms |
+| Park: pump house | 2,987k / 3,092k | 81 / 92 | 1.65 / 1.72 ms |
+| Park: bank | 1,838k / 1,922k | 57 / 63 | 1.48 / 1.51 ms |
+| Park: pond | 2,999k / 3,077k | 69 / 74 | 1.59 / 1.61 ms |
+| Park: hedge | 2,049k / 2,091k | 43 / 53 | 1.30 / 1.41 ms |
+| Park: sidewalk | 2,394k / 2,490k | 63 / 72 | 1.58 / 1.66 ms |
+| Park: lawn | 2,153k / 2,238k | 70 / 77 | 1.48 / 1.55 ms |
+
+The second new run matched the first within 0.05 ms, so the cost is real: up to 0.27 ms of main-thread time in Medical Plaza, up to 0.13 ms in Spiral Park, from more vertices to batch and cull and from the extra shader variant (detail and plain map materials). GPU time not measured. GC 0 bytes, SRP Batcher compatible (`MP_BrickEast`, `MP_Door`: code 0), character models untouched.
+
+Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log (37 lines).
+
+Not tested: by a person playing; online; a match inside a player build; GPU time; a door or trapdoor swinging (doors use object space, trapdoors world space: a trapdoor's surface slides while it opens).

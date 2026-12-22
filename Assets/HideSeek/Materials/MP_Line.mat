@@ -54,6 +54,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DetailMaskMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailNormalMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -109,9 +113,16 @@ Material:
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
+    - _DetailMaps: 0
     - _DetailNormalMapScale: 1
+    - _DetailNormalStrength: 0
+    - _DetailOcclusion: 0
+    - _DetailSpace: 0
+    - _DetailTiling: 0.25
+    - _DetailWorld: 0
     - _DstBlend: 0
     - _DstBlendAlpha: 0
+    - _EdgeHighlight: 0
     - _EnvironmentReflections: 1
     - _FormShading: 0.75
     - _GlossMapScale: 0
@@ -131,6 +142,7 @@ Material:
     - _RimSoftness: 0.05
     - _RimStrength: 0
     - _RimThreshold: 0.8
+    - _RoughnessResponse: 0
     - _Saturation: 1.15
     - _SmoothShading: 0.25
     - _Smoothness: 0.15

@@ -13,6 +13,17 @@ namespace Game.HideSeek.Rendering
     [CreateAssetMenu(menuName = "Hide and Seek/Toon Profile", fileName = "ST_New")]
     public sealed class ToonProfile : ScriptableObject
     {
+        /// <summary>Where the detail maps are laid on.</summary>
+        public enum DetailMapping
+        {
+            /// <summary>Baked for one model, in its second UV (characters, props).</summary>
+            SecondUv,
+            /// <summary>A tiling texture laid on in world space (walls, floors, ground): runs on across pieces.</summary>
+            World,
+            /// <summary>A tiling texture that moves with the object (doors).</summary>
+            Object,
+        }
+
         [Tooltip("Shared materials this profile is written onto whenever it changes (props). Leave empty for models " +
                  "styled per object with ToonModel.")]
         [SerializeField] private Material[] _styledMaterials = new Material[0];
@@ -73,6 +84,10 @@ namespace Game.HideSeek.Rendering
         [SerializeField, Range(0f, 1f)] private float _edgeHighlight = 0.4f;
         [Tooltip("How far the roughness map changes the highlight: glossy spots small and bright, matte ones wide and faint.")]
         [SerializeField, Range(0f, 1f)] private float _roughnessResponse = 1f;
+        [Tooltip("Second UV for baked models; World or Object for tiling textures on map pieces.")]
+        [SerializeField] private DetailMapping _detailMapping = DetailMapping.SecondUv;
+        [Tooltip("Metres one copy of a tiling detail texture covers (World and Object mapping).")]
+        [SerializeField, Min(0.1f)] private float _detailTileMetres = 4f;
 
         [Header("Outline")]
         [Tooltip("Multiplies the colour under the line: a darker shade of the surface, never black.")]
@@ -101,11 +116,16 @@ namespace Game.HideSeek.Rendering
             // The keyword is per material, so a material shared by several models (M_CharactersToon) keeps it on once any
             // of them has detail; models without detail then write zero strengths and neutral maps, which change nothing.
             // The toggle float goes on too: the material inspector resets the keyword to match it.
-            if (HasDetail)
+            if (HasDetail && _detailMapping == DetailMapping.SecondUv)
             {
                 material.SetFloat(ToonShaderIds.DetailMapsToggle, 1f);
                 material.EnableKeyword(ToonShaderIds.DetailKeyword);
             }
+            // Tiled detail is only ever on map materials, one profile each, so it is set both ways.
+            bool tiled = HasDetail && _detailMapping != DetailMapping.SecondUv;
+            material.SetFloat(ToonShaderIds.DetailWorldToggle, tiled ? 1f : 0f);
+            if (tiled) material.EnableKeyword(ToonShaderIds.DetailWorldKeyword);
+            else material.DisableKeyword(ToonShaderIds.DetailWorldKeyword);
         }
 
         private void Write<T>(T target) where T : struct, IPropertyTarget
@@ -137,6 +157,8 @@ namespace Game.HideSeek.Rendering
             target.Float(ToonShaderIds.DetailOcclusion, detail ? _detailOcclusion : 0f);
             target.Float(ToonShaderIds.EdgeHighlight, detail ? _edgeHighlight : 0f);
             target.Float(ToonShaderIds.RoughnessResponse, detail ? _roughnessResponse : 0f);
+            target.Float(ToonShaderIds.DetailTiling, 1f / _detailTileMetres);
+            target.Float(ToonShaderIds.DetailSpace, _detailMapping == DetailMapping.Object ? 1f : 0f);
         }
 
         /// <summary>Tells every ToonModel using this profile to rewrite its values, e.g. after code changes it.</summary>

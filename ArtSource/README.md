@@ -33,7 +33,7 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 |---|---|---|
 | `CHR_` | Characters | `CHR_Hider.blend` and `CHR_Hider.fbx` |
 | `PRP_` | Props | `PRP_Crate_Large.fbx` |
-| `ENV_` | Environment | `ENV_Door_Front.fbx` |
+| `ENV_` | Environment | `ENV_Door_Front.fbx`, `ENV_MapBoxes.asset` |
 | `ANM_` | Animations | `ANM_Characters.blend` |
 | `PF_` | Prefabs | `PF_Character.prefab` |
 | `T_` | Textures | `T_Crate_Large_BaseColor.png` |
@@ -204,6 +204,10 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 - Collisions: the low-poly twin (`PRP_<Set>_Collision`), never the detailed mesh.
 - LODs: props with Mesh LODs are not marked Batching Static. Static batching merges copies at full detail, so Unity never switches their LOD. The SRP Batcher still draws them together, and frame time measured the same. Leave the LOD threshold at Unity's 1 pixel: pushed further, thin parts (the gazebo's railing) vanish up close, which also changes who can see whom.
 - Look: one material per set (`M_StreetToon`, `M_OutdoorToon`, `M_OfficeToon`, `M_MedicalToon`), written by its profile (`ST_Street`, `ST_Outdoor`, `ST_Office`, `ST_Medical`, the same values): the prop look of `ST_Props` (colours, light, glow 1.2 on street lights) with the Hider's surface detail values.
+- Maps (model 7): every map piece is Unity's cube scaled to size. Each becomes a rounded box of its own size (Tools > Hide and Seek > Round Map Edges In Open Scene, `HideSeekArenaBuilder.MapDetail.cs`): edges rounded 2.5 cm in metres whatever the scale (25% of the thinnest side at most, plain under 2 mm), two segments with the round's own normals, 16 vertices and 18 triangles a face. The boxes live in `Art/Models/Environment/ENV_MapBoxes.asset`, one sub-mesh per size (`ENV_Box_<x>x<y>x<z>` in mm). The BoxCollider keeps its own size, so collisions do not change. Glass and water keep the plain cube. Map pieces stay Batching Static and have no Mesh LODs: static batching would turn LODs off, and a box has nothing left to thin.
+- Map surfaces: tiling detail maps, not a baked atlas. `Scripts/map_detail.py` (numpy, no Blender: `python ArtSource/Scripts/map_detail.py`) bakes `T_Map<Family>_Normal` and `_Mask` (1024 px over 4 m, 256 px/m for every family) for brick (25 x 8 cm, running bond), plaster, tile (50 cm), wood planks (16 cm, random joints), carpet, concrete (1 m saw cuts), paving (40 x 20 cm), asphalt, grass, gravel, sand, stone (50 x 25 cm), metal, roof shingles (10 cm courses) and hedge, with a preview in `Previews/ENV_MapSurfaces_HD.png`. The shader lays them on in world space (`_DETAIL_WORLD`): from each face's main axis, bricks level on every wall, so courses and joints run on across separate pieces. Doors use object space (the grain moves with the door). Trapdoors use world space, so a closed one matches its floor.
+- Map looks: one profile per family (`ST_Map<Family>`: `ST_World`'s values, the props' surface-detail values, the family's maps), listed in `MapSurfaces` with its materials; Tools > Hide and Seek > Apply Map Surface Detail writes them. Lamps, signs, road lines, the city backdrop and pads stay plain on `ST_World`. Highlights stay off on map surfaces (`ST_World`'s highlight strength 0), so no floor turns glossy.
+- Every mesh drawn with the toon shader needs UV7 (the smoothed normal; zeros mean "use the vertex normal"). Unity's own cube has no UV7, so the shader read whatever the GPU bound there: the old maps were about 6/255 darker on some walls than the shader intended. The rounded boxes carry zeros.
 - Fairness: what matters is how a Hider reads next to and behind props. Prop silhouettes and collisions stay the same, and a Hider's brightness by the props stays within 3%.
 
 ### Progress
@@ -216,6 +220,7 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 | 4 | `PRP_Outdoor` | Locked 2026-12-21. 15 props, 62,186 triangles (was 13,908), all inside their tier, LODs within 7% of target. Hider brightness beside props within 1.5%, collisions identical. |
 | 5 | `PRP_Office` | Locked 2026-12-21. 23 props, 30,760 triangles (was 12,672), all inside their tier, LODs within 2.4% of target. Hider brightness beside props within 1.2% at 13 of 14 spots (3.2% darker in a potted plant's leaf shadow), collisions identical. |
 | 6 | `PRP_Medical` | Locked 2026-12-21. 15 props, 31,668 triangles (was 9,292), all inside their tier, LODs within 2.4% of target. Hider brightness beside props within 1.3% at 10 of 12 spots (2.3% and 3.9% brighter beside the big tooth and the screen divider, from the props in front of the camera: with the divider seen only by its shadow, 64.2 against 64.3), collisions identical. |
+| 7 | Maps: walls, floors, ground | Locked 2026-12-21. 2,096 map pieces in three maps rounded (`ENV_MapBoxes`, 748 sizes, 108 triangles each) and 50 map materials in 15 surface families with tiling detail at 256 px/m. Hider brightness within 1.4% at 21 of 22 spots (3.2% brighter at one open-air spot in Spiral Park, from the rounded shapes, not the surfaces), collisions identical (only mesh references changed in the scenes). Main-thread frame time up to 0.27 ms higher in Medical Plaza. |
 
 ## Models
 
@@ -223,6 +228,7 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 |---|---|---|
 | `CHR_Hider` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Hider_Normal` and `T_Hider_Mask`. In the game. |
 | `CHR_Seeker` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Seeker_Normal` and `T_Seeker_Mask`. In the game. |
+| `ENV_MapBoxes` | Environment | 748 rounded boxes, one per map-piece size, in every map's walls, floors and ground (high detail pass 2026-12-21, `HideSeekArenaBuilder.MapDetail.cs`). Surfaces: `T_Map<Family>_Normal` and `_Mask` (`map_detail.py`) on `ST_Map<Family>`. |
 | `ANM_Characters` | Animations | 13 clips: 7 for the body, 6 for first-person hands. In the game. |
 | `PRP_Medical` | Props | 15 objects: dental, exam, chiropractic and surgery tables, surgery lamp, IV stand, hospital bed, cabinet, sink counter, X-ray screen, skeleton, big tooth, eye chart, braces sign, screen divider. In the Medical Plaza map. High detail pass 2026-12-21 (`hd_props.py -- medical`), with `T_Medical_Normal` and `T_Medical_Mask` (2048), `PRP_Medical_Collision`, `M_MedicalToon` and `ST_Medical`. |
 | `PRP_Office` | Props | 23 objects: desks, chairs, sofa, shelves, reception, washroom, lockers, pictures. In the Medical Plaza and Spiral Park maps. High detail pass 2026-12-21 (`hd_props.py -- office`), with `T_Office_Normal` and `T_Office_Mask` (2048), `PRP_Office_Collision`, `M_OfficeToon` and `ST_Office`. |

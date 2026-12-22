@@ -31,6 +31,9 @@ struct Varyings
 #if defined(_DETAIL_MAPS)
     float2 uv1        : TEXCOORD6;
     half4 tangentWS   : TEXCOORD7;  // xyz tangent, w bitangent sign
+#elif defined(_DETAIL_WORLD)
+    float3 detailPos  : TEXCOORD6;  // metres, in world space or the object's own
+    half3 detailNormal: TEXCOORD7;  // in the same space, picks the projection axis
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -53,6 +56,13 @@ Varyings ToonVertex(Attributes input)
 #if defined(_DETAIL_MAPS)
     output.uv1 = input.uv1;
     output.tangentWS = half4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
+#elif defined(_DETAIL_WORLD)
+    // Object space in metres: the object's own scale undone, so a tile is the same size on every piece. Static
+    // batching bakes the transform into the mesh, which makes object space world space; only moving pieces differ.
+    float4x4 toWorld = GetObjectToWorldMatrix();
+    float3 objectScale = float3(length(toWorld._m00_m10_m20), length(toWorld._m01_m11_m21), length(toWorld._m02_m12_m22));
+    output.detailPos = lerp(position.positionWS, input.positionOS.xyz * objectScale, _DetailSpace);
+    output.detailNormal = lerp(output.normalWS, input.normalOS / max(objectScale, 1e-4), _DetailSpace);
 #endif
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     output.screenPos = ComputeScreenPos(position.positionCS);
@@ -90,6 +100,42 @@ half4 ToonFragment(Varyings input) : SV_Target
     half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, input.uv1), _DetailNormalStrength);
     half3 tangent = SafeNormalize(input.tangentWS.xyz - n * dot(n, input.tangentWS.xyz));
     half3 bitangent = cross(n, tangent) * input.tangentWS.w;
+    n = SafeNormalize(detailTS.x * tangent + detailTS.y * bitangent + detailTS.z * n);
+    occlusion = lerp(1.0h, detailMask.r, _DetailOcclusion);
+    edge = (detailMask.g - 0.5h) * 2.0h * _EdgeHighlight;
+    roughness = lerp(0.5h, detailMask.b, _RoughnessResponse);
+#elif defined(_DETAIL_WORLD)
+    // Laid on from the face's main axis (map pieces are boxes), with the tangent frame of that axis, so bricks run
+    // level on every wall and planks one way across a floor. Sampled outside the branches: derivatives stay valid.
+    float3 dp = input.detailPos * _DetailTiling;
+    half3 dn = input.detailNormal;
+    half3 an = abs(dn);
+    float2 duv;
+    half3 dT, dB;
+    if (an.x >= an.y && an.x >= an.z)
+    {
+        half s = dn.x >= 0.0h ? 1.0h : -1.0h;
+        duv = float2(-s * dp.z, dp.y); dT = half3(0.0h, 0.0h, -s); dB = half3(0.0h, 1.0h, 0.0h);
+    }
+    else if (an.y >= an.z)
+    {
+        half s = dn.y >= 0.0h ? 1.0h : -1.0h;
+        duv = float2(dp.x, -s * dp.z); dT = half3(1.0h, 0.0h, 0.0h); dB = half3(0.0h, 0.0h, -s);
+    }
+    else
+    {
+        half s = dn.z >= 0.0h ? 1.0h : -1.0h;
+        duv = float2(s * dp.x, dp.y); dT = half3(s, 0.0h, 0.0h); dB = half3(0.0h, 1.0h, 0.0h);
+    }
+    if (_DetailSpace > 0.5h)
+    {
+        dT = TransformObjectToWorldDir(dT);
+        dB = TransformObjectToWorldDir(dB);
+    }
+    half4 detailMask = SAMPLE_TEXTURE2D(_DetailMaskMap, sampler_DetailNormalMap, duv);
+    half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, duv), _DetailNormalStrength);
+    half3 tangent = SafeNormalize(dT - n * dot(n, dT));
+    half3 bitangent = SafeNormalize(dB - n * dot(n, dB));
     n = SafeNormalize(detailTS.x * tangent + detailTS.y * bitangent + detailTS.z * n);
     occlusion = lerp(1.0h, detailMask.r, _DetailOcclusion);
     edge = (detailMask.g - 0.5h) * 2.0h * _EdgeHighlight;

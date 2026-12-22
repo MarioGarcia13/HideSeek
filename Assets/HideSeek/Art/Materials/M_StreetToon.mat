@@ -44,6 +44,9 @@ Material:
     - _DetailMaps: 1
     - _DetailNormalStrength: 1
     - _DetailOcclusion: 0.6
+    - _DetailSpace: 0
+    - _DetailTiling: 0.25
+    - _DetailWorld: 0
     - _EdgeHighlight: 0.45
     - _FormShading: 0.75
     - _GlowStrength: 1.2

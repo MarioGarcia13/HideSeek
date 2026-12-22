@@ -31,6 +31,11 @@ namespace Game.HideSeek.Rendering
         public static readonly int EdgeHighlight = Shader.PropertyToID("_EdgeHighlight");
         public static readonly int RoughnessResponse = Shader.PropertyToID("_RoughnessResponse");
         public const string DetailKeyword = "_DETAIL_MAPS";
+        /// <summary>Detail maps tiled in world (or object) space: walls, floors and ground.</summary>
+        public const string DetailWorldKeyword = "_DETAIL_WORLD";
+        public static readonly int DetailWorldToggle = Shader.PropertyToID("_DetailWorld");
+        public static readonly int DetailTiling = Shader.PropertyToID("_DetailTiling");
+        public static readonly int DetailSpace = Shader.PropertyToID("_DetailSpace");
         public static readonly int DetailMapsToggle = Shader.PropertyToID("_DetailMaps");
         public static readonly int SpecSize = Shader.PropertyToID("_SpecSize");
         public static readonly int SpecStrength = Shader.PropertyToID("_SpecStrength");

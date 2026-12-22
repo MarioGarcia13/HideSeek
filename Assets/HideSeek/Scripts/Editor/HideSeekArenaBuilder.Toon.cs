@@ -231,7 +231,8 @@ namespace Game.HideSeek.EditorTools
                     material.renderQueue = -1;
                     EditorUtility.SetDirty(material);
                 }
-                styled.Add(material);
+                // Brick, plaster, tile and the other surface families have their own profiles (ApplyMapSurfaceDetail).
+                if (MapSurfaceOf(material) < 0) styled.Add(material);
             }
             var serialized = new SerializedObject(world);
             var list = serialized.FindProperty("_styledMaterials");

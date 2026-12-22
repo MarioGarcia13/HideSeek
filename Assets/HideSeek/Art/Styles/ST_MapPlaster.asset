@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fc9de764f19fbc45831715d2c1be3f1, type: 3}
+  m_Name: ST_MapPlaster
+  m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.ToonProfile
+  _styledMaterials:
+  - {fileID: 2100000, guid: d8b739b4a6eab074ab86d78578e7e11c, type: 2}
+  - {fileID: 2100000, guid: b043b21ae7fcd8d468bdb337abc1b364, type: 2}
+  - {fileID: 2100000, guid: 31a6b10eb444ee84c9686b85507a2939, type: 2}
+  - {fileID: 2100000, guid: 58cdd3dec5eee8146816b722d29781d7, type: 2}
+  - {fileID: 2100000, guid: fde76dde817dab846a9550c34d41836d, type: 2}
+  - {fileID: 2100000, guid: 1f9e4bd843a29444cb72c798aec66e96, type: 2}
+  - {fileID: 2100000, guid: 7885499dfdc7f6446841f14c7683f93e, type: 2}
+  - {fileID: 2100000, guid: d4bd141b6f3d148469ca297ebb17e71b, type: 2}
+  - {fileID: 2100000, guid: 3e1c885a91f07d04f954977741f4e580, type: 2}
+  - {fileID: 2100000, guid: 5dbd4a27ad9a64342a491601d6dc6df5, type: 2}
+  - {fileID: 2100000, guid: 45f0be5a2a9c8bc4fadbefed7d4bbf6f, type: 2}
+  - {fileID: 2100000, guid: d85597f4eb4563e43b132fe2f911af21, type: 2}
+  - {fileID: 2100000, guid: 4f2d2e22d4e9cdf4db3992b12873e8b0, type: 2}
+  _keepMaterialColour: 1
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _saturation: 1.15
+  _shadowColor: {r: 0.3, g: 0.32, b: 0.48, a: 1}
+  _rampThreshold: 0.05
+  _rampSoftness: 0.08
+  _smoothShading: 0.25
+  _formShading: 0.75
+  _ambientStrength: 0.55
+  _additionalLightStrength: 0.62
+  _lampShadeNeutral: 1
+  _glowStrength: 0
+  _specSize: 0.02
+  _specStrength: 0
+  _rimColor: {r: 1, g: 0.95, b: 0.85, a: 1}
+  _rimThreshold: 0.8
+  _rimSoftness: 0.05
+  _rimStrength: 0
+  _detailNormal: {fileID: 2800000, guid: ed4a638549a86b94d8cfc9af41ec4c2e, type: 3}
+  _detailMask: {fileID: 2800000, guid: 4dfb7fe0a0104034897227391772260e, type: 3}
+  _detailNormalStrength: 1
+  _detailOcclusion: 0.6
+  _edgeHighlight: 0.45
+  _roughnessResponse: 1
+  _detailMapping: 1
+  _detailTileMetres: 4
+  _outlineColor: {r: 0.3, g: 0.32, b: 0.45, a: 1}
+  _outlineWidth: 0
+  _outlineFadeStart: 6
