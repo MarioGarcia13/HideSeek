@@ -38,6 +38,7 @@ namespace Game.HideSeek.EditorTools
         {
             ("Street", Art + "/Materials/M_StreetToon.mat", StylesPath + "/ST_Street.asset"),
             ("Outdoor", Art + "/Materials/M_OutdoorToon.mat", StylesPath + "/ST_Outdoor.asset"),
+            ("Office", Art + "/Materials/M_OfficeToon.mat", StylesPath + "/ST_Office.asset"),
         };
 
         /// <summary>Models in the toon look, with their profile. Add a row when the next model is styled.</summary>

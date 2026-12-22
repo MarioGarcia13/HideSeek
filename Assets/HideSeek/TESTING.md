@@ -464,3 +464,37 @@ Fairness, Hider beside outdoor props at seven spots per map, four sides, old / n
 Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log.
 
 Not tested: by a person playing; online; a match inside a player build; GPU time.
+
+## High detail pass, model 5: office props (2026-12-21)
+
+`ArtSource/Scripts/hd_props.py -- office` rebuilt the 23 props of `PRP_Office` (desk, office chair, waiting chairs, sofa, coffee table, bookshelf, filing cabinet, reception, plant, whiteboard, conference table, three paintings, diploma, toilet, sink, water cooler, justice scales, storage shelf, box stack, lockers, toy table), baked `T_Office_Normal` and `T_Office_Mask` (2048) and exported `PRP_Office_Collision.fbx`, the old low-poly shapes. Backup of the old set and both scenes: scratchpad/hd_backup_m5.
+
+Mesh: 30,760 triangles (was 12,672), 0 n-gons, 0 non-manifold edges, every prop inside its tier (the bookshelf, 85 separate books, in the large tier). Mesh LODs all within 2.4% of 1,000 / 500 (lockers 1,020, toilet 1,024 / 512). Atlas density 143 px/m, 80% between 138 and 144.
+
+Both maps patched in place: Medical Plaza 233 props on `M_OfficeToon`, 63 mesh colliders on the low-poly twin; Spiral Park 30 props, 8 colliders. None of them Batching Static. All 23 collision meshes match the old meshes.
+
+Found and fixed:
+- First hookup: sofa, plant, justice scales and water cooler LOD2 up to 25% over (tufting buttons, leaves, scale chains). Their LOD0 is held lower (`BUDGET`), and the scales lost two pan collars.
+- The waiting chairs' end armrests stuck out past the bench; moved in.
+- The toilet's seat lid was a flat board; it is round like the bowl now.
+
+Performance, play mode, one session, office props swapped old / new in place at each view (main thread frame is the CPU main-thread frame time):
+
+| View | Vertices | SetPass | Main thread frame |
+|---|---|---|---|
+| Medical: waiting room | 1,342k / 1,359k | 51 / 51 | 1.54 / 1.54 ms |
+| Medical: office upstairs | 1,574k / 1,664k | 73 / 77 | 1.82 / 1.83 ms |
+| Medical: lounge | 1,211k / 1,121k | 58 / 62 | 1.49 / 1.51 ms |
+| Medical: corridor | 2,683k / 2,778k | 79 / 83 | 2.09 / 2.12 ms |
+| Park: bank office | 825k / 812k | 42 / 45 | 1.30 / 1.35 ms |
+| Park: bank bookshelf | 2,114k / 2,144k | 53 / 55 | 1.32 / 1.41 ms |
+| Park: restroom | 1,896k / 1,911k | 44 / 46 | 1.41 / 1.43 ms |
+| Park: basement storage | 2,939k / 2,952k | 78 / 76 | 1.60 / 1.61 ms |
+
+Swapping back to new a second time gave 1.30 to 1.60 ms at the same views, so the differences are within noise. Extra SetPass calls are the office set's own material (`M_OfficeToon` beside `M_PropsToon`). Vertices drop in some views because the new props have Mesh LODs and the old ones had none. GPU time not measured. GC 0 bytes, SRP Batcher compatible, Hider mesh hash unchanged.
+
+Fairness, Hider beside office props at 9 spots in Medical Plaza and 5 in Spiral Park, four sides, old / new. Medical Plaza: 100.3 / 100.1, 110.9 / 109.6, 81.4 / 81.6, 109.5 / 109.5, 77.2 / 77.8, 81.7 / 81.7, 105.5 / 105.5, 77.1 / 74.6, 56.9 / 56.9. Spiral Park: 68.5 / 68.5, 75.8 / 75.8, 70.3 / 70.3, 88.7 / 89.5, 62.1 / 62.0. Within 1.2% at 13 spots; beside one potted plant the Hider is 3.2% darker. The new meshes with the old material read 74.7 there, so that is the new leaves' shadow, not the shading. Around the Hider: within 1% everywhere except that plant, 6% brighter (94.8 / 100.5).
+
+Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log.
+
+Not tested: by a person playing; online; a match inside a player build; GPU time.

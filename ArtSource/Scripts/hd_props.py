@@ -1,4 +1,4 @@
-"""High-detail prop sets: the same props as street.py (street) and props.py (outdoor), rebuilt to the Written Style Bible in ArtSource/README.md
+"""High-detail prop sets: the same props as street.py (street) and props.py (outdoor, office), rebuilt to the Written Style Bible in ArtSource/README.md
 ("High detail pass", props), then baked and exported.
 
 Run from a command line (Blender 5.3), about ten minutes:
@@ -48,7 +48,7 @@ BEV_MAX = .03         # props bevel 22% of the smallest side like characters, bu
 SEG = 3
 SHARP_ANGLE = 38.0
 TEX_SIZE = 4096       # one atlas for the whole set
-TEX_SIZES = {}        # per set, where a smaller atlas still reaches the street set's density
+TEX_SIZES = {"office": 2048}   # per set: a smaller set gets a smaller atlas at the same density
 UV_MARGIN = .0008     # gap between islands, as a share of the atlas: about 3 px at 4096
 AO_FLOOR, CAVITY = .45, .35
 FACETED = {"Gazebo", "StopSign"}          # 8-sided shapes that are octagons on purpose (radius 30 cm or more)
@@ -56,12 +56,16 @@ TIERS = (("Large", 6000, 3000, 1500), ("Medium", 2000, 1000, 500), ("Small", 600
 
 
 SLEEVES = {("TrafficCone", 'white')}   # stripes a few millimetres proud of the part they wrap
-LANDMARKS = {"Statue", "Fountain"}   # props the map is built around: large tier whatever their size
+LANDMARKS = {"Statue", "Fountain"}
+PACKED = {"Bookshelf"}   # shelves full of separate parts (85 books): large tier, like a landmark
+BEV_SOFT = .07           # upholstery is soft goods: rounder than the 3 cm cap on hard goods
+SOFT = {("Sofa", 'orange'), ("Sofa", 'yellow'), ("OfficeChair", 'blue_d'), ("WaitingChairs", 'teal')}   # props the map is built around: large tier whatever their size
 # set name -> (function that builds it in street.py's namespace, short name for files, layout columns, spacing m)
-SETS = {"street": ("street", "Street", 9, 6.5), "outdoor": ("outdoor", "Outdoor", 5, 13.0)}
+SETS = {"street": ("street", "Street", 9, 6.5), "outdoor": ("outdoor", "Outdoor", 5, 13.0), "office": ("office", "Office", 6, 4.0)}
 # LOD0 held under the tier where many small closed parts (door handles, mirrors, grille slats) keep Unity's LOD1 and
 # LOD2 above half and a quarter: the five cars share one budget, so they stay alike
-BUDGET = {"Car_Red": 5000, "Car_Blue": 5000, "Car_White": 5000, "Car_Taxi": 5000, "Ambulance": 5000}
+BUDGET = {"Car_Red": 5000, "Car_Blue": 5000, "Car_White": 5000, "Car_Taxi": 5000, "Ambulance": 5000,
+          "JusticeScales": 1400, "Plant": 1650, "Sofa": 1400, "WaterCooler": 1450}
 NO_DETAIL = {"FountainWater"}   # keeps its own see-through water material: no detail maps, no atlas space
 
 
@@ -70,7 +74,7 @@ def tier(dims, name=""):
     longest side under 0.6 m is small (litter), the rest medium (bins, signs, fence panels). Longest side 8 m or more
     is huge (the tank, the 12 m fountain): twice the large budget, the same density per metre as a car."""
     if max(dims) >= 8.0: return TIERS[3]
-    if dims.x * dims.y * dims.z >= 3.0 or name[4:] in LANDMARKS: return TIERS[0]
+    if dims.x * dims.y * dims.z >= 3.0 or name[4:] in LANDMARKS or name[4:] in PACKED: return TIERS[0]
     if max(dims) < .6: return TIERS[2]
     return TIERS[1]
 
@@ -118,7 +122,9 @@ class HDProp(H["HDChar"]):
         if s.name == "Hedge":                                    # x_hedge models the leafy skin round a smaller core
             if col == 'green': return
             sx, sy, sz = 1.84, .56, .84
-        s.box("x", col, (x, y, z + sz / 2), (sx, sy, sz), bev, rot, taper)
+        s.soft = (s.name, col) in SOFT
+        s.book = s.name == "Bookshelf" and bev <= .003           # props.py's books: only the spine edges are rounded
+        s.box("x", col, (x, y, z + sz / 2), (sx, sy, sz), bev, rot, taper); s.soft = s.book = False
     def cyl(s, col, x, y, z, r, h, n=10, r2=None): s.loft("x", col, T((x, y, z)), [(0, r, r), (h, r if r2 is None else r2, r if r2 is None else r2)], n)
     def rod(s, col, a, b, r=.02, n=6): s.cyl_ab(col, a, b, r, n)
 
@@ -161,7 +167,8 @@ class HDProp(H["HDChar"]):
 
     def bevel_of(s, m):
         """Bevel offset and segments for a part whose smallest side is m (Style Bible, props)."""
-        off = min(max(min(.22 * m, BEV_MAX), .004), .45 * m)
+        soft = getattr(s, "soft", False)
+        off = min(max(min((.3 if soft else .22) * m, BEV_SOFT if soft else BEV_MAX), .004), .45 * m)
         segs = max(1, (3 if m >= .05 else 2 if m >= .02 else 1) - min(s.drop, 2))
         return off, segs
 
@@ -215,7 +222,10 @@ class HDProp(H["HDChar"]):
         for v in t.verts:
             k = taper if v.co.z > 0 else 1; v.co = Vector((v.co.x * size[0] * k, v.co.y * size[1] * k, v.co.z * size[2]))
         m = min(size)
-        if not (s.drop >= 2 and max(size) < .04):           # under budget pressure, parts under 4 cm lose their bevel
+        if getattr(s, "book", False):
+            front = [f for f in t.faces if f.normal.y < -.9][0]
+            bmesh.ops.bevel(t, geom=list(front.edges), offset=min(.004, .3 * m), segments=1, profile=.5, affect='EDGES', clamp_overlap=True)
+        elif not (s.drop >= 2 and max(size) < .04):           # under budget pressure, parts under 4 cm lose their bevel
             off, segs = s.bevel_of(m); off = min(max(bevel, off), .45 * m)
             bmesh.ops.bevel(t, geom=t.edges[:] + t.verts[:], offset=off, segments=segs, profile=.5, affect='EDGES', clamp_overlap=True)
         bmesh.ops.triangulate(t, faces=[f for f in t.faces if len(f.verts) > 4])
@@ -704,6 +714,104 @@ def x_parkingstop(c):
     for x in (-.6, .6): c.bolt(x, 0, .12, .02, 'grey_d', '+z')
 
 
+# ---- office set (positions from props.py) -------------------------------------------------------------------------
+def x_desk(c):
+    for z in (.1, .3, .5): c.rod('steel', (.47, .372, z + .12), (.63, .372, z + .12), .008)          # drawer pulls (drawers face +y)
+    c.ball('grey_l', .2, -.12, .785, .03, .05, .016); c.b('grey_l', -.1, -.22, .77, .42, .14, .02)        # mouse, keyboard
+    c.b('white', .44, .06, .8, .2, .28, .004, .002)                                                      # top sheet of the paper stack
+
+
+def x_officechair(c):
+    for a in range(5): c.ball('black', .28 * math.cos(a * 1.2566), .28 * math.sin(a * 1.2566), .035, .035, .035, .035, 8, 5)   # casters
+    c.collar('grey_d', (0, 0, .41), .035, .01)
+    for x in (-.25, .25):                                                                                # armrests
+        c.rod('grey_d', (x, .05, .5), (x, .05, .66), .016); c.b('grey_d', x, .0, .66, .06, .3, .03)
+
+
+def x_waitingchairs(c):
+    for x in (-.84, -.3, .3, .84):
+        c.rod('grey_d', (x, .05, .44), (x, .05, .64), .014); c.b('grey_d', x, -.02, .64, .05, .34, .03)
+    for x in (-.75, .75):
+        for y in (-.2, .2): c.bolt(x, y, .41, .01, 'steel', '+z')
+
+
+def x_sofa(c):
+    for x in (-.6, -.2, .2, .6):                                                                         # tufting buttons on the back
+        for z in (.62, .76): c.ball('orange', x, .218, z, .02, .012, .02, 8, 5)
+
+
+def x_coffeetable(c):
+    c.ring("x", 'mint', (.38, 0, .47), .035, .035, .008, .008, 10, 'xz')                                # mug handle
+
+
+def x_bookshelf(c):
+    c.b('wood_d', 0, 0, 2.1, 1.26, .36, .05); c.b('wood_d', 0, -.01, 0, 1.12, .3, .06)                  # cornice and plinth
+
+
+def x_filingcabinet(c):
+    c.cyl_ab('steel', (.15, -.3, 1.2), (.15, -.312, 1.2), .014)                                        # lock
+    for z in (.05, .46, .87): c.b('steel', 0, -.317, z + .29, .1, .006, .045, .002)                   # label holders
+
+
+def x_reception(c):
+    c.cyl('gold', -1.0, -.3, 1.15, .075, .015, 12); c.ball('gold', -1.0, -.3, 1.235, .015)            # bell base and plunger
+    c.b('grey_l', .5, -.12, .75, .42, .14, .02); c.ball('grey_l', .85, -.1, .765, .03, .05, .016)       # keyboard, mouse
+    c.b('wood_d', 0, -.37, 0, 2.8, .02, .08)                                                             # kick plate
+
+
+def x_plant(c):
+    c.collar('white', (0, 0, .41), .26, .018)
+
+
+def x_whiteboard(c):
+    for col, x in (('blue', -.3), ('red', -.12), ('black', .06)): c.cyl_ab(col, (x, -.075, .015), (x + .14, -.075, .015), .009, 8)
+    c.b('grey_d', .35, -.07, 0, .13, .05, .035); c.b('black', .35, -.07, 0, .13, .05, .008, .002)     # eraser, felt
+
+
+def x_conferencetable(c):
+    for x in (-1.0, 0, 1.0): c.cyl_ab('blue_d', (x + .16, -.32, .78), (x + .16, -.18, .78), .005, 6)   # pens by the papers
+
+
+def frame_fillet(c, w, h, y, z0, col='gold_l'):
+    """Gilt inner moulding round a picture: four strips just proud of the frame's face."""
+    for zz in (z0, z0 + h - .012): c.b(col, 0, y, zz, w, .006, .012, .002)
+    for xx in (-w / 2 + .006, w / 2 - .006): c.b(col, xx, y, z0, .012, .006, h, .002)
+
+
+def x_painting(c): frame_fillet(c, 1.02, .67, -.043, .04)
+
+
+def x_diploma(c): frame_fillet(c, .54, .39, -.033, .03)
+
+
+def x_toilet(c):
+    c.b('white', 0, .28, .8, .5, .23, .04)                                                               # tank lid
+    c.loft("x", 'grey_l', Matrix.Translation((0, -.05, .46)), [(0, .2, .28), (.025, .19, .27)], 10)    # seat lid, round like the bowl
+    for x in (-.12, .12): c.cyl_ab('steel', (x - .025, .2, .45), (x + .025, .2, .45), .014)            # hinges
+
+
+def x_bathsink(c):
+    c.cyl('grey_d', 0, -.24, .9, .025, .006, 10)                                                         # drain
+    for x in (-.09, .09): c.cyl('steel', x, -.06, .9, .022, .035, 10); c.ball('steel', x, -.06, .945, .018)   # taps
+
+
+def x_watercooler(c):
+    for z in (1.12, 1.26): c.collar('sky', (0, 0, z), .14, .008)
+    c.b('grey_d', 0, -.2, .66, .2, .08, .015)                                                            # drip tray
+
+
+def x_justicescales(c):
+    c.collar('gold', (0, 0, .99), .03, .008)                                                            # one collar where the post meets the base
+
+
+def x_boxstack(c):
+    c.b('cream', -.1, .05, 1.1, .08, .56, .004, .0015, R(.25, 3, 'Z')); c.b('cream', .75, -.05, .5, .08, .56, .004, .0015, R(-.2, 3, 'Z'))
+
+
+def x_lockers(c):
+    for i in range(4): c.b('white', -.6 + i * .4, -.236, 1.42, .08, .006, .05, .002)                   # number plates
+
+
 EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recyclebin, "Litter_Can": x_can, "Litter_Bottle": x_bottle,
           "Litter_Cup": x_cup, "Litter_Pizza": x_pizza, "StopSign": x_stopsign, "StreetSign": x_streetsign, "TrafficLight": x_trafficlight,
           "StreetLight": x_streetlight, "FireHydrant": x_hydrant, "Mailbox": x_mailbox, "Bollard": x_bollard, "TrafficCone": x_cone,
@@ -716,10 +824,15 @@ EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recycl
           "GateWood": x_gate('wood_d', False), "BankCounter": x_bankcounter, "ATM": x_atm, "VaultDoor": x_vault,
           "SafeDeposit": x_safedeposit, "CashCart": x_cashcart, "Stanchion": x_stanchion, "Flagpole": x_flagpole, "Safe": x_safe,
           **{n: x_car for n in CARS}, "Tank": x_tank, "Fountain": x_fountain, "Potty": x_potty, "Bench": x_bench,
-          "LampPost": x_lamppost, "Tree": x_tree, "Hedge": x_hedge, "ParkingStop": x_parkingstop}
+          "LampPost": x_lamppost, "Tree": x_tree, "Hedge": x_hedge,
+          "Desk": x_desk, "OfficeChair": x_officechair, "WaitingChairs": x_waitingchairs, "Sofa": x_sofa,
+          "CoffeeTable": x_coffeetable, "Bookshelf": x_bookshelf, "FilingCabinet": x_filingcabinet, "Reception": x_reception,
+          "Plant": x_plant, "Whiteboard": x_whiteboard, "ConferenceTable": x_conferencetable, "Painting_A": x_painting,
+          "Painting_B": x_painting, "Painting_C": x_painting, "Diploma": x_diploma, "Toilet": x_toilet, "BathSink": x_bathsink,
+          "WaterCooler": x_watercooler, "JusticeScales": x_justicescales, "BoxStack": x_boxstack, "Lockers": x_lockers, "ParkingStop": x_parkingstop}
 
 # ---- surfaces: tertiary pattern and roughness per palette cell, with per-prop exceptions --------------------------
-PATTERNS = ["none", "paint", "wood", "foliage", "stone", "metal", "bronze", "paper", "rubber", "sand", "iron", "shingle", "masonry"]
+PATTERNS = ["none", "paint", "wood", "foliage", "stone", "metal", "bronze", "paper", "rubber", "sand", "iron", "shingle", "masonry", "fabric"]
 CELL = {'white': ("paint", .55), 'cream': ("paint", .7), 'grey': ("paint", .55), 'grey_l': ("paint", .5), 'grey_d': ("paint", .6),
         'black': ("iron", .6), 'steel': ("metal", .35), 'wood': ("wood", .82), 'wood_d': ("wood", .84), 'wood_l': ("wood", .8),
         'teal': ("paint", .55), 'teal_d': ("paint", .6), 'mint': ("paint", .6), 'blue': ("paint", .5), 'blue_d': ("paint", .55),
@@ -749,6 +862,66 @@ OBJECT_CELL = {("Dumpster", 'green_d'): ("paint", .6), ("Dumpster", 'green'): ("
                ("Ambulance", 'black'): ("rubber", .85), ("Ambulance", 'grey_l'): ("metal", .35), ("Ambulance", 'grey_d'): ("rubber", .7),
                ("Tank", 'olive'): ("paint", .78), ("Tank", 'olive_d'): ("paint", .8), ("Tank", 'black'): ("iron", .75),
                ("Potty", 'blue'): ("rubber", .6), ("Potty", 'blue_d'): ("rubber", .62), ("Fountain", 'white'): ("stone", .5), ("Fountain", 'stone'): ("masonry", .9),
+               ("Desk", 'black'): ("rubber", 0.45),
+               ("Desk", 'grey_l'): ("rubber", 0.6),
+               ("Desk", 'white'): ("paper", 0.85),
+               ("Reception", 'black'): ("rubber", 0.45),
+               ("Reception", 'grey_l'): ("rubber", 0.6),
+               ("Reception", 'white'): ("paper", 0.85),
+               ("OfficeChair", 'blue_d'): ("fabric", 0.9),
+               ("OfficeChair", 'grey_d'): ("rubber", 0.5),
+               ("OfficeChair", 'black'): ("rubber", 0.6),
+               ("WaitingChairs", 'teal'): ("fabric", 0.9),
+               ("Sofa", 'orange'): ("fabric", 0.92),
+               ("Sofa", 'yellow'): ("fabric", 0.92),
+               ("Toilet", 'white'): ("none", 0.2),
+               ("Toilet", 'grey_l'): ("paint", 0.45),
+               ("BathSink", 'white'): ("none", 0.2),
+               ("Whiteboard", 'white'): ("none", 0.15),
+               ("WaterCooler", 'white'): ("paint", 0.5),
+               ("Diploma", 'cream'): ("paper", 0.85),
+               ("BoxStack", 'wood_l'): ("paper", 0.85),
+               ("BoxStack", 'cream'): ("rubber", 0.5),
+               ("StorageShelf", 'wood_l'): ("paper", 0.85),
+               ("Plant", 'green'): ("paint", 0.65),
+               ("Plant", 'green_d'): ("paint", 0.65),
+               ("Plant", 'green_l'): ("paint", 0.65),
+               ("ConferenceTable", 'white'): ("paper", 0.85),
+               ("CoffeeTable", 'sky'): ("paper", 0.6),
+               ("CoffeeTable", 'red'): ("paper", 0.6),
+               ("Bookshelf", 'red_d'): ("paper", 0.8),
+               ("Bookshelf", 'blue_d'): ("paper", 0.8),
+               ("Bookshelf", 'green_d'): ("paper", 0.8),
+               ("Bookshelf", 'gold'): ("paper", 0.8),
+               ("Bookshelf", 'teal_d'): ("paper", 0.8),
+               ("Bookshelf", 'cream'): ("paper", 0.8),
+               ("Painting_A", 'sky'): ("paper", 0.85),
+               ("Painting_A", 'green'): ("paper", 0.85),
+               ("Painting_A", 'yellow'): ("paper", 0.85),
+               ("Painting_A", 'orange'): ("paper", 0.85),
+               ("Painting_A", 'purple'): ("paper", 0.85),
+               ("Painting_A", 'cream'): ("paper", 0.85),
+               ("Painting_A", 'teal_d'): ("paper", 0.85),
+               ("Painting_A", 'gold'): ("paper", 0.85),
+               ("Painting_A", 'red'): ("paper", 0.85),
+               ("Painting_B", 'sky'): ("paper", 0.85),
+               ("Painting_B", 'green'): ("paper", 0.85),
+               ("Painting_B", 'yellow'): ("paper", 0.85),
+               ("Painting_B", 'orange'): ("paper", 0.85),
+               ("Painting_B", 'purple'): ("paper", 0.85),
+               ("Painting_B", 'cream'): ("paper", 0.85),
+               ("Painting_B", 'teal_d'): ("paper", 0.85),
+               ("Painting_B", 'gold'): ("paper", 0.85),
+               ("Painting_B", 'red'): ("paper", 0.85),
+               ("Painting_C", 'sky'): ("paper", 0.85),
+               ("Painting_C", 'green'): ("paper", 0.85),
+               ("Painting_C", 'yellow'): ("paper", 0.85),
+               ("Painting_C", 'orange'): ("paper", 0.85),
+               ("Painting_C", 'purple'): ("paper", 0.85),
+               ("Painting_C", 'cream'): ("paper", 0.85),
+               ("Painting_C", 'teal_d'): ("paper", 0.85),
+               ("Painting_C", 'gold'): ("paper", 0.85),
+               ("Painting_C", 'red'): ("paper", 0.85),
                ("Bench", 'grey_d'): ("iron", .7), ("LampPost", 'grey_d'): ("iron", .65), ("ParkingStop", 'yellow'): ("paint", .75)}
 
 
@@ -813,7 +986,8 @@ def bake_material(target_image):
             "paper": (lambda: noise(45.0, 3.0), .2, .5), "rubber": (lambda: noise(50.0, 1.0), .12, .5),
             "sand": (lambda: noise(55.0, 2.0), .5, .5), "iron": (lambda: noise(35.0, 2.0), .22, .5),
             "shingle": (lambda: tex('ShaderNodeTexWave', wave_type='BANDS', bands_direction='Z', wave_profile='SAW', Scale=11.0).outputs['Fac'], .6, .5),
-            "masonry": (masonry, .7, .8)}
+            "masonry": (masonry, .7, .8),
+            "fabric": (lambda: math_('ADD', noise(28.0, 4.0), math_('MULTIPLY', noise(70.0, 1.0), .4)), .3, .7)}
     height = None
     for name, (fn, k, centre) in make.items():
         sel = math_('COMPARE', pat, float(PATTERNS.index(name)), c=.25)
