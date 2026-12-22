@@ -498,3 +498,34 @@ Fairness, Hider beside office props at 9 spots in Medical Plaza and 5 in Spiral 
 Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log.
 
 Not tested: by a person playing; online; a match inside a player build; GPU time.
+
+## High detail pass, model 6: medical props (2026-12-21)
+
+`ArtSource/Scripts/hd_props.py -- medical` rebuilt the 15 props of `PRP_Medical` (dental chair, exam table, chiropractic table, surgery table, surgery lamp, IV stand, hospital bed, medicine cabinet, sink counter, X-ray screen, skeleton, big tooth, eye chart, braces sign, screen divider), baked `T_Medical_Normal` and `T_Medical_Mask` (2048) and exported `PRP_Medical_Collision.fbx`, the old low-poly shapes. Backup of the old set, both scenes and the old script: scratchpad/hd_backup_m6.
+
+Mesh: 31,668 triangles (was 9,292, with 134 n-gons), 0 n-gons, 0 non-manifold edges, every prop inside its tier (dental chair large by size; skeleton, 40 separate bones, and the big tooth, a statue on a plinth, in the large tier). Mesh LODs within 2.4% of their targets (surgery table 1,024 / 510, screen divider 932 / 512; the rest under). Atlas density 175 px/m, 80% between 165 and 179.
+
+Medical Plaza patched in place: 65 props on `M_MedicalToon`, 37 mesh colliders on the low-poly twin, none Batching Static. Spiral Park has no medical props and is unchanged. All 15 collision meshes match the old meshes.
+
+Found and fixed:
+- First pass over budget: the surgery lamp's two lens bezels, the cabinet's 12 bottle caps and a 6-point pleat were too costly; removed or coarsened. The big tooth counts as a landmark.
+- The skeleton's first curved ribs drooped too far and read as springs; flatter now, ending at the breastbone.
+- Sink, cabinet, lamp and X-ray screen LODs were 11 to 53% over. Lowering LOD0 alone stalled (small closed parts); dropping the tap bases, aerator, drain cap, lamp knuckles, handle balls and four small hinges (one long hinge per door) and holding LOD0 lower (`BUDGET`) brought every LOD within 2.4%.
+
+Performance, play mode, one session, medical props swapped old / new in place at each view (main thread frame is the CPU main-thread frame time):
+
+| View | Vertices | SetPass | Main thread frame |
+|---|---|---|---|
+| Sink counter, ground floor | 629k / 704k | 42 / 42 | 1.59 / 1.63 ms |
+| Medicine cabinet, upstairs | 746k / 816k | 49 / 51 | 1.66 / 1.67 ms |
+| Skeleton, basement | 521k / 572k | 36 / 36 | 1.48 / 1.44 ms |
+| Surgery table | 676k / 773k | 35 / 37 | 1.56 / 1.52 ms |
+| Screen divider | 1,709k / 1,869k | 71 / 71 | 2.05 / 2.04 ms |
+
+Swapping back to new a second time gave 1.44 to 2.10 ms at the same views, so the differences are within noise. Extra SetPass calls are the medical set's own material. GPU time not measured. GC 0 bytes, SRP Batcher compatible (`M_MedicalToon` code 0), Hider mesh hash unchanged.
+
+Fairness, Hider beside medical props at 12 spots in Medical Plaza, four sides, old / new: 73.2 / 72.6, 64.7 / 66.2, 93.6 / 92.4, 63.2 / 63.2, 67.2 / 67.1, 71.1 / 73.9, 78.3 / 78.8, 68.0 / 68.1, 77.5 / 77.5, 68.5 / 68.6, 70.1 / 70.0, 63.1 / 63.2. Within 1.3% at 10 spots; 2.3% brighter beside the big tooth and 3.9% beside the screen divider. With the divider drawn only as a shadow the divider spot reads 64.3 / 64.2: the difference is the new curtain in front of the camera, not light on the Hider. Around the Hider within 0.8% except beside the divider (3.5%, same cause).
+
+Edit-mode tests 28/28. Medical Plaza and Spiral Park player builds: 0 errors, 0 warnings; the Medical Plaza build starts with a clean log (37 lines).
+
+Not tested: by a person playing; online; a match inside a player build; GPU time.

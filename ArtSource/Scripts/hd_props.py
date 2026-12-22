@@ -4,6 +4,7 @@
 Run from a command line (Blender 5.3), about ten minutes:
     blender -b --factory-startup --python ArtSource/Scripts/hd_props.py -- street [--report]
     blender -b --factory-startup --python ArtSource/Scripts/hd_props.py -- outdoor [--report]
+    (also -- office, -- medical)
 
 What it does:
 - Builds the low-poly set first, exactly as its own script makes it, and exports it as PRP_<Set>_Collision.fbx: the game
@@ -17,7 +18,8 @@ What it does:
   B roughness), the same channels as the characters.
 - Saves ArtSource/Props/PRP_<Set>.blend, renders the preview, exports the FBX. Object names stay the same, so every
   prop already placed in a map keeps its mesh.
---report builds and prints the counts and budgets without baking or writing anything.
+--report builds and prints the counts and budgets without baking or writing anything. --nobake writes everything but the maps
+(quick checks of Unity's LODs; run again without it before committing).
 """
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix, noise
@@ -48,7 +50,7 @@ BEV_MAX = .03         # props bevel 22% of the smallest side like characters, bu
 SEG = 3
 SHARP_ANGLE = 38.0
 TEX_SIZE = 4096       # one atlas for the whole set
-TEX_SIZES = {"office": 2048}   # per set: a smaller set gets a smaller atlas at the same density
+TEX_SIZES = {"office": 2048, "medical": 2048}   # per set: a smaller set gets a smaller atlas at the same density
 UV_MARGIN = .0008     # gap between islands, as a share of the atlas: about 3 px at 4096
 AO_FLOOR, CAVITY = .45, .35
 FACETED = {"Gazebo", "StopSign"}          # 8-sided shapes that are octagons on purpose (radius 30 cm or more)
@@ -56,16 +58,20 @@ TIERS = (("Large", 6000, 3000, 1500), ("Medium", 2000, 1000, 500), ("Small", 600
 
 
 SLEEVES = {("TrafficCone", 'white')}   # stripes a few millimetres proud of the part they wrap
-LANDMARKS = {"Statue", "Fountain"}
-PACKED = {"Bookshelf"}   # shelves full of separate parts (85 books): large tier, like a landmark
+LANDMARKS = {"Statue", "Fountain", "BigTooth"}   # BigTooth: the dentist's mascot, a statue on a plinth
+PACKED = {"Bookshelf", "Skeleton"}   # many separate parts (85 books; 40 bones): large tier, like a landmark
 BEV_SOFT = .07           # upholstery is soft goods: rounder than the 3 cm cap on hard goods
-SOFT = {("Sofa", 'orange'), ("Sofa", 'yellow'), ("OfficeChair", 'blue_d'), ("WaitingChairs", 'teal')}   # props the map is built around: large tier whatever their size
+SOFT = {("Sofa", 'orange'), ("Sofa", 'yellow'), ("OfficeChair", 'blue_d'), ("WaitingChairs", 'teal'),
+        ("DentalChair", 'teal'), ("DentalChair", 'teal_d'), ("ExamTable", 'mint'), ("ChiroTable", 'blue_d'),
+        ("SurgeryTable", 'teal'), ("SurgeryTable", 'teal_d'), ("SurgeryTable", 'white'), ("HospitalBed", 'white'), ("HospitalBed", 'sky')}   # props the map is built around: large tier whatever their size
 # set name -> (function that builds it in street.py's namespace, short name for files, layout columns, spacing m)
-SETS = {"street": ("street", "Street", 9, 6.5), "outdoor": ("outdoor", "Outdoor", 5, 13.0), "office": ("office", "Office", 6, 4.0)}
+SETS = {"street": ("street", "Street", 9, 6.5), "outdoor": ("outdoor", "Outdoor", 5, 13.0), "office": ("office", "Office", 6, 4.0),
+        "medical": ("medical", "Medical", 5, 3.5)}
 # LOD0 held under the tier where many small closed parts (door handles, mirrors, grille slats) keep Unity's LOD1 and
 # LOD2 above half and a quarter: the five cars share one budget, so they stay alike
 BUDGET = {"Car_Red": 5000, "Car_Blue": 5000, "Car_White": 5000, "Car_Taxi": 5000, "Ambulance": 5000,
-          "JusticeScales": 1400, "Plant": 1650, "Sofa": 1400, "WaterCooler": 1450}
+          "JusticeScales": 1400, "Plant": 1650, "Sofa": 1400, "WaterCooler": 1450,
+          "SinkCounter": 1500, "MedCabinet": 1500, "SurgeryLamp": 1600, "XrayScreen": 1700}
 NO_DETAIL = {"FountainWater"}   # keeps its own see-through water material: no detail maps, no atlas space
 
 
@@ -122,6 +128,7 @@ class HDProp(H["HDChar"]):
         if s.name == "Hedge":                                    # x_hedge models the leafy skin round a smaller core
             if col == 'green': return
             sx, sy, sz = 1.84, .56, .84
+        if s.name in SKIP and SKIP[s.name](col, sx, sz): return     # parts the extras draw better (curved ribs, a real E, round wire)
         s.soft = (s.name, col) in SOFT
         s.book = s.name == "Bookshelf" and bev <= .003           # props.py's books: only the spine edges are rounded
         s.box("x", col, (x, y, z + sz / 2), (sx, sy, sz), bev, rot, taper); s.soft = s.book = False
@@ -812,6 +819,176 @@ def x_lockers(c):
     for i in range(4): c.b('white', -.6 + i * .4, -.236, 1.42, .08, .006, .05, .002)                   # number plates
 
 
+# ---- medical set (props.py medical())
+# Parts props.py draws that the extras redraw: (colour, width, height) -> True to skip the old box
+SKIP = {"Skeleton": lambda col, sx, sz: col == 'white' and abs(sz - .028) < 1e-4,        # flat rib slabs -> curved ribs
+        "XrayScreen": lambda col, sx, sz: abs(sz - .018) < 1e-4,                            # straight rib bars on the film -> curved
+        "EyeChart": lambda col, sx, sz: col == 'black' and sx > .15,                        # the top block -> a real E
+        "Braces": lambda col, sx, sz: col == 'steel' and sx > .9,                           # flat wire strip -> round arch wire
+        "BigTooth": lambda col, sx, sz: col == 'red',                                       # mouth bar -> a smile
+        "ScreenDivider": lambda col, sx, sz: col == 'mint'}                                 # flat panels -> pleated curtains
+
+
+def pleats(c, col, x, y, z0, z1, w, t, amp, waves, per=4):
+    """A pleated curtain panel: both faces follow the same wave so the cloth keeps its thickness, side edges rounded.
+    Quads along the panel, quad strips across its ends, fans only over the rounded edges: no n-gons."""
+    n = waves * per; x0, x1, h = x - w / 2, x + w / 2, t / 2
+    wy = lambda px: y + amp * math.sin(2 * math.pi * waves * (px - x0) / w)
+    xs = [x0 + w * k / n for k in range(n + 1)]
+    ring = [(px, wy(px) - h) for px in xs]                                                                   # front, left to right
+    ring += [(x1 + h * math.cos(math.radians(a)), y + h * math.sin(math.radians(a))) for a in (-60, -30, 0, 30, 60)]
+    ring += [(px, wy(px) + h) for px in reversed(xs)]                                                        # back, right to left
+    ring += [(x0 + h * math.cos(math.radians(a)), y + h * math.sin(math.radians(a))) for a in (120, 150, 180, 210, 240)]
+    m = len(ring); V = [Vector((px, py, z)) for z in (z0, z1) for px, py in ring]; F = []
+    for k in range(m): q = (k + 1) % m; F.append((k, q, m + q, m + k))
+    bk = lambda k: n + 6 + (n - k)
+    for o in (0, m):
+        for k in range(n): F.append((o + k, o + k + 1, o + bk(k + 1), o + bk(k)))
+        F += [(o + n, o + n + 1 + i, o + n + 2 + i) for i in range(4)] + [(o + n, o + n + 5, o + bk(n))]
+        F += [(o + bk(0), o + 2 * n + 7 + i, o + 2 * n + 8 + i) for i in range(4)] + [(o + bk(0), o + 2 * n + 11, o)]
+    c.axis = 2; c._add(V, F, "x", col)
+
+
+def x_dentalchair(c):
+    for z in (.1, .41): c.collar('grey_d', (0, .1, z), .1, .012)                                          # pedestal collars
+    for x in (-.36, .36): c.b('teal_d', x, .12, .68, .07, .44, .025)                                      # armrest pads
+    c.ball('steel', .55, .5, 1.75, .045); c.ball('steel', .1, .15, 1.95, .03)                             # lamp arm knuckles
+    for x0, x1 in ((.22, .3), (-.12, -.2)): c.cyl_ab('grey_d', (x0, .1, 1.9), (x1, .1, 1.9), .016)         # lamp handles
+    for x, y in ((.55, .5), (-.55, .3)): c.cyl('grey_d', x, y, 0, .13, .03, 12)                            # pole feet
+    c.b('grey_d', .45, -.45, 0, .24, .18, .035); c.b('black', .45, -.45, .035, .17, .12, .012)            # foot control
+    c.collar('sky', (-.62, .25, 1.0), .06, .006)                                                           # cup rim
+
+
+def x_examtable(c):
+    for z in (.2, .44): c.rod('steel', (-.08, -.779, z), (.08, -.779, z), .009)                           # drawer pulls
+    for x in (-.29, .29): c.b('steel', x, -.79, .62, .02, .08, .08)                                        # paper roll brackets
+    c.cyl_ab('white', (-.28, -.8, .66), (.28, -.8, .66), .045)                                             # paper roll at the foot end
+
+
+def x_chirotable(c):
+    for x in (-1, 1): c.rod('steel', (x * .4, .55, .38), (x * .15, .42, .3), .015)                         # arm pad struts
+    c.b('steel', 0, .66, .4, .3, .5, .06)                                                                   # head piece bracket
+    c.rod('steel', (.15, -.3, .3), (.3, -.3, .4), .012); c.ball('black', .3, -.3, .4, .025)                 # tilt lever
+    c.b('grey_d', 0, -.72, 0, .22, .14, .035)                                                               # foot pedal
+
+
+def x_surgerytable(c):
+    for z in (.12, .73): c.collar('grey_d', (0, 0, z), .14, .015)                                          # column collars
+    for x in (-1, 1):
+        c.rod('steel', (x * .335, -.92, .78), (x * .335, .92, .78), .011)                                   # side rails
+        for y in (-.85, .85): c.b('steel', x * .325, y, .765, .03, .03, .03)                                # rail standoffs
+        c.rod('steel', (x * .31, .35, .8), (x * .55, .35, .815), .014)                                      # arm board struts
+        for y in (-.33, .33): c.bolt(x * .24, y, .1, .012, 'steel', '+z')                                   # base bolts
+    c.tube("x", 'black', [(.335, -.3, .77), (.345, -.3, .68), (.36, -.3, .56)], .006, 3)                  # pendant cable
+    c.b('grey_l', .36, -.3, .42, .07, .035, .14); c.b('blue', .36, -.32, .5, .035, .006, .035)            # control pendant
+
+
+def x_surgerylamp(c):
+    c.ball('white', 0, 0, -.45, .05)                                                                        # knuckle
+    for x, y, z, top in ((.45, 0, -.72, -.55), (-.4, .2, -.66, -.5)):
+        c.rod('white', (x, y, top), (x, y, z + .12), .025)                                                 # yoke down to the head
+        c.cyl_ab('grey_d', (x, y, z - .01), (x, y, z - .11), .024)                                   # sterile handle
+
+
+def x_ivstand(c):
+    c.cyl('grey_d', 0, 0, .02, .045, .06)                                                                   # hub
+    for a in range(4): c.ball('black', .26 * math.cos(a * math.pi / 2), .26 * math.sin(a * math.pi / 2), .025, .025)   # casters
+    c.collar('grey_d', (0, 0, 1.2), .018, .009); c.cyl_ab('steel', (.018, 0, 1.2), (.05, 0, 1.2), .008)
+    c.ball('black', .056, 0, 1.2, .014)                                                                     # height clamp and knob
+    for x in (-.16, .16): c.ball('steel', x, 0, 1.88, .016)                                                 # bar end caps
+    c.rod('steel', (.14, 0, 1.875), (.14, 0, 1.8), .005)                                                    # bag hook
+    c.cyl_ab('white', (.14, 0, 1.55), (.123, 0, 1.472), .013)                                               # drip chamber
+
+
+def x_hospitalbed(c):
+    for x in (-.38, .38):
+        for y in (-.85, .85): c.cyl_ab('black', (x - .05, y, .06), (x + .05, y, .06), .06)                 # caster wheels
+    c.b('white', 0, .24, .46, .9, .1, .135)                                                                 # sheet turned down over the blanket
+    c.b('wood_l', 0, -1.022, .4, .24, .014, .3); c.b('paper', 0, -1.032, .43, .2, .006, .23)               # chart clipboard
+    c.b('steel', 0, -1.036, .66, .07, .012, .025)
+    for y, z in ((.99, 1.05), (-.99, .7)): c.rod('grey_d', (-.47, y, z), (.47, y, z), .03)                 # head and foot board bumpers
+    for x in (-.46, .46): c.rod('steel', (x, -.3, .56), (x, .5, .56), .012)                                # middle rail bar
+    c.b('grey_l', .475, -.05, .48, .025, .18, .1)                                                           # rail control panel
+
+
+def x_medcabinet(c):
+    c.b('red', 0, -.222, 1.81, .045, .02, .09)                                                              # the cross's upright
+    for x in (-.06, .06): c.rod('steel', (x, -.241, .36), (x, -.241, .56), .009)                            # door pulls
+    for x in (-.455, .455): c.b('grey_l', x, -.236, .14, .014, .012, .64)                                  # piano hinges
+    c.b('white', 0, 0, 1.9, 1.04, .46, .035)                                                                # cornice
+
+
+def x_sinkcounter(c):
+    for y in (-.21, .17): c.b('steel', -.4, y, .892, .55, .02, .015)                                       # rim round the basin
+    for x in (-.665, -.135): c.b('steel', x, -.02, .892, .02, .36, .015)
+    for dx in (-.1, .1): c.rod('steel', (-.4 + dx, .22, .88), (-.4 + dx, .14, .935), .01)                 # tap levers
+    c.b('white', .1, .085, 1.06, .025, .06, .025)                                                           # soap pump
+    for x in (-.07, .07): c.rod('steel', (x, .026, 1.62), (x, .026, 1.74), .009)                           # wall cabinet pulls
+    c.b('grey_l', 0, .27, .88, 1.8, .02, .1)                                                                 # backsplash
+    c.b('grey_d', 0, -.293, 0, 1.78, .008, .08)                                                              # kick plate
+
+
+def x_xrayscreen(c):
+    for x in (-.26, .26): c.b('steel', x, -.082, .6, .1, .012, .035)                                       # film clips
+    c.b('grey_l', .52, -.066, .015, .05, .012, .03); c.ball('green', .52, -.068, .67, .01)               # switch, pilot light
+    for i in range(5):                                                                                       # ribs on the chest film
+        z = .14 + i * .1 + .009
+        for sgn in (-1, 1):
+            c.tube("x", 'white', [(-.26 + sgn * (.05 + .12 * t), -.081, z - .04 * t * t) for t in (0, .33, .66, 1)], .008, 3)
+
+
+def x_skeleton(c):
+    for i, w in enumerate((.3, .34, .34, .3, .24)):                                                      # ribs, curved round the chest
+        z = 1.38 - i * .07 + .014
+        for sgn in (-1, 1):
+            pts = []
+            for k in range(7):
+                th = -math.pi / 2 + .45 + (math.pi / 2 + 1.35 - .45) * k / 6                                   # from the spine round to the breastbone
+                pts.append((sgn * w / 2 * math.cos(th), -.045 - .07 * math.sin(th), z - .015 * k / 6))
+            c.tube("x", 'white', pts, .013, 3)
+    c.b('white', 0, -.112, 1.14, .045, .02, .24)                                                             # breastbone
+    for x in (-1, 1):
+        c.rod('white', (x * .025, -.1, 1.41), (x * .19, -.01, 1.42), .012)                                   # collarbones
+        c.ball('white', x * .2, 0, 1.4, .035); c.ball('white', x * .25, 0, 1.1, .027)                        # shoulders, elbows
+        c.ball('white', x * .1, -.015, .48, .034)                                                            # knee caps
+        c.ball('white', x * .1, -.005, .93, .07, .035, .06)                                                  # hip bones
+        for dx in (-.02, 0, .02): c.rod('white', (x * .25 + dx, -.06, .705), (x * .25 + dx * 1.3, -.065, .62), .007)   # fingers
+    c.ball('black', 0, -.132, 1.585, .016, .01, .022)                                                        # nose
+    c.b('grey_d', 0, -.112, 1.5, .09, .006, .006)                                                            # line between the teeth
+    c.rod('steel', (0, .08, 1.3), (0, .03, 1.3), .01); c.collar('grey_d', (0, .08, 1.3), .018, .008)        # stand bracket
+
+
+def x_bigtooth(c):
+    for x in (-1, 1):
+        for y in (-1, 1): c.ball('white', x * .09, y * .08, 1.28, .11, .1, .07)                            # cusps on the crown
+        c.ball('white', x * .13 + .015, -.378, .995, .012)                                                  # eye highlights
+        c.ball('pink', x * .24, -.315, .88, .05, .014, .032)                                                 # cheeks
+    c.tube("x", 'red', [(-.08, -.352, .84), (-.04, -.366, .822), (0, -.37, .816), (.04, -.366, .822), (.08, -.352, .84)], .012, 3)   # smile
+    c.b('gold', 0, -.41, .025, .22, .012, .05)                                                               # name plate
+
+
+def x_eyechart(c):
+    c.b('black', -.06, -.048, .72, .04, .008, .16)                                                           # the big E
+    for z in (.72, .78, .84): c.b('black', .02, -.048, z, .12, .008, .04)
+    c.b('red', 0, -.047, .2, .42, .006, .006)                                                                # red line above the last row
+    for x in (-.295, .295):
+        for z in (.015, .935): c.bolt(x, -.03, z, .007, 'steel', '-y')                                      # frame screws
+
+
+def x_braces(c):
+    for j in range(2): c.cyl_ab('steel', (-.475, -.09, .167 + j * .25), (.475, -.09, .167 + j * .25), .007, 8)   # round arch wire
+    for x in (-.5, .5):
+        for z in (.05, .55): c.cyl_ab('steel', (x, -.04, z), (x, -.048, z), .014, 8)                       # wall screws
+
+
+def x_screendivider(c):
+    for x in (-.62, 0, .62):
+        pleats(c, 'mint', x, -.004, .2, 1.7, .54, .04, .004, 4)
+        for z in (.2, 1.7): c.cyl_ab('steel', (x - .285, -.004, z), (x + .285, -.004, z), .026)              # rods the curtain hangs on
+    for x in (-.31, .31):
+        for z in (.4, 1.4): c.cyl('grey_d', x, 0, z, .014, .1, 8)                                            # hinges
+
+
 EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recyclebin, "Litter_Can": x_can, "Litter_Bottle": x_bottle,
           "Litter_Cup": x_cup, "Litter_Pizza": x_pizza, "StopSign": x_stopsign, "StreetSign": x_streetsign, "TrafficLight": x_trafficlight,
           "StreetLight": x_streetlight, "FireHydrant": x_hydrant, "Mailbox": x_mailbox, "Bollard": x_bollard, "TrafficCone": x_cone,
@@ -829,7 +1006,11 @@ EXTRAS = {"Dumpster": x_dumpster, "TrashCan": x_trashcan, "RecycleBin": x_recycl
           "CoffeeTable": x_coffeetable, "Bookshelf": x_bookshelf, "FilingCabinet": x_filingcabinet, "Reception": x_reception,
           "Plant": x_plant, "Whiteboard": x_whiteboard, "ConferenceTable": x_conferencetable, "Painting_A": x_painting,
           "Painting_B": x_painting, "Painting_C": x_painting, "Diploma": x_diploma, "Toilet": x_toilet, "BathSink": x_bathsink,
-          "WaterCooler": x_watercooler, "JusticeScales": x_justicescales, "BoxStack": x_boxstack, "Lockers": x_lockers, "ParkingStop": x_parkingstop}
+          "WaterCooler": x_watercooler, "JusticeScales": x_justicescales, "BoxStack": x_boxstack, "Lockers": x_lockers, "ParkingStop": x_parkingstop,
+          "DentalChair": x_dentalchair, "ExamTable": x_examtable, "ChiroTable": x_chirotable, "SurgeryTable": x_surgerytable,
+          "SurgeryLamp": x_surgerylamp, "IVStand": x_ivstand, "HospitalBed": x_hospitalbed, "MedCabinet": x_medcabinet,
+          "SinkCounter": x_sinkcounter, "XrayScreen": x_xrayscreen, "Skeleton": x_skeleton, "BigTooth": x_bigtooth,
+          "EyeChart": x_eyechart, "Braces": x_braces, "ScreenDivider": x_screendivider}
 
 # ---- surfaces: tertiary pattern and roughness per palette cell, with per-prop exceptions --------------------------
 PATTERNS = ["none", "paint", "wood", "foliage", "stone", "metal", "bronze", "paper", "rubber", "sand", "iron", "shingle", "masonry", "fabric"]
@@ -922,6 +1103,15 @@ OBJECT_CELL = {("Dumpster", 'green_d'): ("paint", .6), ("Dumpster", 'green'): ("
                ("Painting_C", 'teal_d'): ("paper", 0.85),
                ("Painting_C", 'gold'): ("paper", 0.85),
                ("Painting_C", 'red'): ("paper", 0.85),
+               ("DentalChair", 'teal'): ("rubber", .45), ("DentalChair", 'teal_d'): ("rubber", .45), ("DentalChair", 'sky'): ("none", .2),
+               ("ExamTable", 'mint'): ("rubber", .45), ("ExamTable", 'white'): ("paper", .85), ("ChiroTable", 'blue_d'): ("rubber", .45),
+               ("SurgeryTable", 'teal'): ("rubber", .5), ("SurgeryTable", 'teal_d'): ("rubber", .5), ("SurgeryTable", 'white'): ("rubber", .5),
+               ("HospitalBed", 'white'): ("fabric", .9), ("HospitalBed", 'sky'): ("fabric", .92), ("ScreenDivider", 'mint'): ("fabric", .9),
+               ("Skeleton", 'white'): ("paper", .7), ("BigTooth", 'white'): ("none", .2), ("BigTooth", 'black'): ("none", .1),
+               ("EyeChart", 'white'): ("paper", .85), ("EyeChart", 'black'): ("paper", .85), ("XrayScreen", 'sky'): ("none", .1),
+               ("XrayScreen", 'white'): ("none", .15), ("Braces", 'white'): ("none", .2), ("SinkCounter", 'grey_l'): ("stone", .4),
+               ("SinkCounter", 'teal'): ("none", .2), ("IVStand", 'red'): ("none", .2),
+               **{("MedCabinet", k): ("none", .3) for k in ('red', 'sky', 'yellow', 'orange', 'mint')},
                ("Bench", 'grey_d'): ("iron", .7), ("LampPost", 'grey_d'): ("iron", .65), ("ParkingStop", 'yellow'): ("paint", .75)}
 
 
@@ -1133,6 +1323,9 @@ def report(objs):
     print("\n".join(rows)); print(f"HD set: {len(objs)} props, {total} triangles, ngons {ngons}, non-manifold edges {nm}")
 
 
+NOBAKE = False     # --nobake: write the meshes and FBX but keep the maps already baked (quick LOD checks in Unity)
+
+
 def main(which, report_only=False):
     global SET, TEX_SIZE
     SET = SETS[which]; TEX_SIZE = TEX_SIZES.get(which, TEX_SIZE)
@@ -1145,7 +1338,7 @@ def main(which, report_only=False):
     print(f"Surface: {sum(f.area for o in objs for f in o.data.polygons):.0f} m2, seen {seen:.0f} m2")
     unwrap_detail([o for o in objs if o.name[4:] not in NO_DETAIL], hidden); report(objs)
     d = texel_density(objs, hidden); print(f"Texel density px/m: median {d[.5]:.0f}, 10% {d[.1]:.0f}, 90% {d[.9]:.0f}")
-    bake([o for o in objs if "Detail" in o.data.uv_layers], SET[1])
+    if not NOBAKE: bake([o for o in objs if "Detail" in o.data.uv_layers], SET[1])
     for o in objs: o.data.uv_layers["UVMap"].active_render = True; o.data.uv_layers.active = o.data.uv_layers["UVMap"]
     blend = os.path.join(SRC, "Props", f"PRP_{SET[1]}.blend"); bpy.ops.wm.save_as_mainfile(filepath=blend)
     exp = {"__name__": "export"}; exec(compile(open(os.path.join(HERE, "export_to_unity.py"), encoding="utf-8").read(), "export_to_unity.py", "exec"), exp)
@@ -1165,4 +1358,5 @@ def main(which, report_only=False):
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["street"]
+    NOBAKE = "--nobake" in argv
     main(argv[0], "--report" in argv)
