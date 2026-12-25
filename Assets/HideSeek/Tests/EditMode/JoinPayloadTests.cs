@@ -5,29 +5,20 @@ using NUnit.Framework;
 namespace Game.HideSeek.Tests
 {
     /// <summary>
-    /// The join request carries the friend's game version, the map they loaded and their name. The host refuses any other
-    /// version and says who has to update; it sends friends with the right version to its map.
+    /// The join request carries the friend's game version and their name. The host refuses any other version and says who
+    /// has to update.
     /// </summary>
     public sealed class JoinPayloadTests
     {
         private const string Friend = "You need to update the game", Host = "The host needs to update the game";
 
-        private static byte[] Join(string version) => NetProtocol.PackJoin("Mario", "HideSeek_Arena", version);
+        private static byte[] Join(string version) => NetProtocol.PackJoin("Mario", version);
 
         [Test]
-        public void NameAndMapSurviveTheTrip()
+        public void NameSurvivesTheTrip()
         {
-            Assert.IsTrue(NetProtocol.TryUnpackJoin(Join("0.2.0"), out string name, out string map));
+            Assert.IsTrue(NetProtocol.TryUnpackJoin(Join("0.2.0"), out string name));
             Assert.AreEqual("Mario", name);
-            Assert.AreEqual("HideSeek_Arena", map);
-        }
-
-        [Test]
-        public void EmptyMapIsAllowed()
-        {
-            Assert.IsTrue(NetProtocol.TryUnpackJoin(NetProtocol.PackJoin("Sam", null, "0.2.0"), out string name, out string map));
-            Assert.AreEqual("Sam", name);
-            Assert.AreEqual(string.Empty, map);
         }
 
         [Test]
@@ -35,11 +26,11 @@ namespace Game.HideSeek.Tests
         {
             byte[] data = Join("0.2.0");
             data[0] = (byte)(NetProtocol.Version - 1);
-            Assert.IsFalse(NetProtocol.TryUnpackJoin(data, out _, out _));
-            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[] { NetProtocol.Version }, out _, out _));
-            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[] { NetProtocol.Version, 0, 200, 1, 2 }, out _, out _));
-            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[0], out _, out _));
-            Assert.IsFalse(NetProtocol.TryUnpackJoin(null, out _, out _));
+            Assert.IsFalse(NetProtocol.TryUnpackJoin(data, out _));
+            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[] { NetProtocol.Version }, out _));
+            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[] { NetProtocol.Version, 200, 1, 2 }, out _));
+            Assert.IsFalse(NetProtocol.TryUnpackJoin(new byte[0], out _));
+            Assert.IsFalse(NetProtocol.TryUnpackJoin(null, out _));
         }
 
         [Test]

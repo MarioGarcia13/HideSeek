@@ -258,6 +258,16 @@ namespace Game.HideSeek
             actor.RoleController.TeleportTo(t.position + t.right * (lap * 1.2f), t.eulerAngles.y);
         }
 
+        /// <summary>The rules picked in the lobby, instead of the ones from the file. Only between matches.</summary>
+        public void ApplySettings(MatchSettingsData settings)
+        {
+            if (_match.Phase != MatchPhase.Idle) return;
+            settings.ApplyTo(_config);
+            foreach (var actor in _actors)
+                if (actor != null && actor.TryGetComponent(out MeleeAttack melee)) melee.Range = _config.catchRangeMeters;
+            SetBotsEnabled(settings.Bots);
+        }
+
         // ---------------------------------------------------------------- online players
 
         public void RenameLocalActor(string displayName)

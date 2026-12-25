@@ -18,11 +18,15 @@ namespace Game.HideSeek.Net
     /// </summary>
     internal static class NetProtocol
     {
-        public const byte Version = 7;
+        public const byte Version = 8;
         public const int MaxPlayers = 4;
         public const int MaxNameLength = 16;
         public const float PoseInterval = 1f / 30f;
         public const float StateInterval = 0.5f;
+
+        public const string Lobby = "hs.lobby";         // host -> client: the whole lobby
+        public const string Ready = "hs.ready";         // client -> host: I am (not) ready
+        public const string Loaded = "hs.loaded";       // client -> host: I have the map open for this match number
 
         public const string Welcome = "hs.welcome";     // host -> client: your id, config, door angles
         public const string State = "hs.state";         // host -> client: snapshot + one event
@@ -72,30 +76,25 @@ namespace Game.HideSeek.Net
 
         // ------------------------------------------------------------ connection request
 
-        /// <summary>Starts a refusal that tells a friend on the wrong map which map to load instead.</summary>
-        public const string WrongMapPrefix = "map:";
-
-        // [Version][length][game version][length][map][name]. Keep the first three where they are for good: a host has to
+        // [Version][length][game version][name]. Keep the first three where they are for good: a host has to
         // read them from any older or newer copy to say who must update.
-        public static byte[] PackJoin(string playerName, string map, string gameVersion)
+        public static byte[] PackJoin(string playerName, string gameVersion)
         {
             var data = new List<byte> { Version };
             AddShort(data, gameVersion);
-            AddShort(data, map);
             data.AddRange(Encoding.UTF8.GetBytes(playerName));
             return data.ToArray();
         }
 
         /// <summary>Only for a request that <see cref="VersionProblem"/> found nothing wrong with.</summary>
-        public static bool TryUnpackJoin(byte[] data, out string playerName, out string map)
+        public static bool TryUnpackJoin(byte[] data, out string playerName)
         {
-            playerName = map = null;
+            playerName = null;
             if (data == null || data.Length == 0 || data[0] != Version) return false;
             int at = 1;
-            if (!TryReadShort(data, ref at, out _) || !TryReadShort(data, ref at, out string scene)) return false;
+            if (!TryReadShort(data, ref at, out _)) return false;
             int nameLength = data.Length - at;
             if (nameLength > MaxNameLength * 4) return false;
-            map = scene;
             playerName = CleanName(Encoding.UTF8.GetString(data, at, nameLength), "Friend");
             return true;
         }
@@ -168,6 +167,63 @@ namespace Game.HideSeek.Net
                 if (!char.IsControl(c) && c != '<' && c != '>' && clean.Length < MaxNameLength) clean.Append(c);
             string result = clean.ToString().Trim();
             return result.Length > 0 ? result : fallback;
+        }
+
+        // ------------------------------------------------------------ lobby
+
+        public static void WriteLobby(FastBufferWriter writer, LobbyState lobby)
+        {
+            writer.WriteValueSafe((byte)lobby.Phase);
+            writer.WriteValueSafe(lobby.CountdownLeft);
+            writer.WriteValueSafe(lobby.MatchNumber);
+            writer.WriteValueSafe(lobby.Map);
+            writer.WriteValueSafe(lobby.JoinCode);
+
+            MatchSettingsData s = lobby.Settings;
+            writer.WriteValueSafe(s.HideSeconds);
+            writer.WriteValueSafe(s.SeekSeconds);
+            writer.WriteValueSafe(s.BreakSeconds);
+            writer.WriteValueSafe(s.CatchReach);
+            writer.WriteValueSafe(s.ShoveSpeed);
+            writer.WriteValueSafe(s.Bots);
+
+            writer.WriteValueSafe((byte)lobby.Players.Count);
+            foreach (var player in lobby.Players)
+            {
+                writer.WriteValueSafe(player.Id);
+                writer.WriteValueSafe(player.Name);
+                writer.WriteValueSafe(player.Ready);
+            }
+        }
+
+        /// <summary>Fills the friend's copy. The list is only scratch space, to avoid making a new one each time.</summary>
+        public static void ReadLobby(FastBufferReader reader, LobbyState lobby, List<LobbyPlayer> players)
+        {
+            reader.ReadValueSafe(out byte phase);
+            reader.ReadValueSafe(out float countdown);
+            reader.ReadValueSafe(out ushort matchNumber);
+            reader.ReadValueSafe(out string map);
+            reader.ReadValueSafe(out string joinCode);
+
+            var s = new MatchSettingsData();
+            reader.ReadValueSafe(out s.HideSeconds);
+            reader.ReadValueSafe(out s.SeekSeconds);
+            reader.ReadValueSafe(out s.BreakSeconds);
+            reader.ReadValueSafe(out s.CatchReach);
+            reader.ReadValueSafe(out s.ShoveSpeed);
+            reader.ReadValueSafe(out s.Bots);
+
+            reader.ReadValueSafe(out byte count);
+            players.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                var player = new LobbyPlayer();
+                reader.ReadValueSafe(out player.Id);
+                reader.ReadValueSafe(out player.Name);
+                reader.ReadValueSafe(out player.Ready);
+                players.Add(player);
+            }
+            lobby.Replace((LobbyPhase)phase, countdown, matchNumber, map, joinCode, s, players);
         }
 
         // ------------------------------------------------------------ poses

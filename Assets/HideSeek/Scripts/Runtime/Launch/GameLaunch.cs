@@ -4,9 +4,9 @@ using UnityEngine.SceneManagement;
 namespace Game.HideSeek
 {
     /// <summary>
-    /// What the main menu asked for, carried into the map's scene: play solo, host, or join. The map scene reads it
-    /// once when it starts (<see cref="Take"/>). Opening a map scene directly in the editor leaves it empty, and the
-    /// scene behaves as before (the F2 menu opens).
+    /// A request carried into the next scene, which reads it once when it starts (<see cref="Take"/>): the main menu asks
+    /// a map to play solo, and a map's F2 menu asks the main menu to host or join a lobby. Opening a map scene directly in
+    /// the editor leaves it empty, and the F2 menu opens.
     /// </summary>
     public static class GameLaunch
     {
@@ -14,25 +14,16 @@ namespace Game.HideSeek
 
         public const string MenuScene = "HideSeek_MainMenu";
         public const string NameKey = "hideseek.playerName";
-        private const string LastMapKey = "hideseek.lastMap";
 
         private static Mode s_mode;
         private static string s_target, s_name;
 
-        /// <summary>The map a join tries first. The host corrects it if it is the wrong one.</summary>
-        public static string LastMap
-        {
-            get => PlayerPrefs.GetString(LastMapKey, string.Empty);
-            set => PlayerPrefs.SetString(LastMapKey, value);
-        }
-
-        /// <summary>Remembers the request and loads the map. Target is the join code or IP address.</summary>
+        /// <summary>Remembers the request and loads the scene. Target is the join code or IP address.</summary>
         public static void Start(Mode mode, string scene, string playerName = null, string target = null)
         {
             s_mode = mode;
             s_name = playerName;
             s_target = target;
-            LastMap = scene;
             PlayerPrefs.Save();
             SceneManager.LoadScene(scene);
         }

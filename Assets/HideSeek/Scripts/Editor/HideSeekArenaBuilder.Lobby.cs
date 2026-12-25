@@ -10,8 +10,8 @@ using UnityEngine.UI;
 namespace Game.HideSeek.EditorTools
 {
     /// <summary>
-    /// The lobby (a full-screen cover behind the F2 menu while a session waits for the host to start), the "lobby"
-    /// wording on the menus, and the bhop stamina bar on the HUD.
+    /// The cover behind the F2 menu until an online match starts, that menu's match buttons, and the bhop stamina bar on
+    /// the HUD. The lobby itself is in the main menu: HideSeekArenaBuilder.LobbyScreen.cs.
     /// </summary>
     public static partial class HideSeekArenaBuilder
     {
@@ -19,8 +19,8 @@ namespace Game.HideSeek.EditorTools
         private const string StaminaBarName = "StaminaBar";
         private static readonly Color LobbyBackdropColour = new Color(0.05f, 0.06f, 0.09f, 1f);
 
-        /// <summary>Patches the open scene in place: a map gets the lobby and the stamina bar, the main menu the new wording.</summary>
-        [MenuItem("Tools/Hide and Seek/Add Lobby And Stamina Bar To Open Scene")]
+        /// <summary>Patches the open map in place.</summary>
+        [MenuItem("Tools/Hide and Seek/Add Match Menu And Stamina Bar To Open Scene")]
         public static void AddLobbyAndStaminaToOpenScene()
         {
             var scene = EditorSceneManager.GetActiveScene();
@@ -41,21 +41,14 @@ namespace Game.HideSeek.EditorTools
                 changed = true;
             }
 
-            var mainMenu = Object.FindAnyObjectByType<MainMenu>(FindObjectsInactive.Include);
-            if (mainMenu != null)
-            {
-                RenameMainMenuForLobby(mainMenu.transform.root);
-                changed = true;
-            }
-
             if (!changed)
             {
-                Debug.LogError("[HideSeek] Open a map or the main menu first.");
+                Debug.LogError("[HideSeek] Open a map first.");
                 return;
             }
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log($"[HideSeek] Lobby and stamina bar added to {scene.name}.");
+            Debug.Log($"[HideSeek] Match menu and stamina bar added to {scene.name}.");
         }
 
         private static RectTransform FindRect(string name)
@@ -66,7 +59,7 @@ namespace Game.HideSeek.EditorTools
             return null;
         }
 
-        /// <summary>Adds (or rebuilds) the lobby cover and wires the lobby fields of the F2 menu.</summary>
+        /// <summary>Adds (or rebuilds) the cover and the host's Back to lobby button, and wires them to the F2 menu.</summary>
         private static void AddLobby(MultiplayerMenu menu)
         {
             var canvas = menu.transform;
@@ -83,6 +76,19 @@ namespace Game.HideSeek.EditorTools
             Set(menu, "_titleText", panel.Find("Title").GetComponent<TMP_Text>());
             Set(menu, "_backToGameButton", panel.Find("Session/Button_Backtogame(F2)").gameObject);
             Set(menu, "_footer", panel.Find("Footer").gameObject);
+
+            // Older scenes started the match and switched bots here; both are in the lobby now.
+            var session = panel.Find("Session");
+            foreach (string name in new[] { "Button_Startmatch", "Button_Bots:ON", "Button_Backtolobby" })
+            {
+                var button = session.Find(name);
+                if (button != null) Object.DestroyImmediate(button.gameObject);
+            }
+            var resources = new TMP_DefaultControls.Resources
+            {
+                standard = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"),
+            };
+            Set(menu, "_lobbyButton", MenuButton(session, resources, "Back to lobby", 584f, 0f, 1f, menu.ClickBackToLobby));
 
             SetLabel(panel, "Offline/Button_Hostonline(getacode)", "Create lobby (get a code)");
             SetLabel(panel, "Offline/Button_Joinwithcode", "Join lobby");
@@ -131,25 +137,5 @@ namespace Game.HideSeek.EditorTools
             Set(view, "_fill", fill);
             Set(view, "_fillImage", fill.GetComponent<Image>());
         }
-
-        private static void RenameMainMenuForLobby(Transform root)
-        {
-            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
-            {
-                string parent = text.transform.parent != null ? text.transform.parent.name : string.Empty;
-                string label = null;
-                if (text.name == "HostLabel") label = "Create a lobby";
-                else if (text.name == "JoinLabel") label = "Join a lobby";
-                else if (text.name == "HostNote") label = MainMenuHostNote;
-                else if (parent == "Button_HostOnline" || text.name == "Button_HostOnline") label = "CREATE LOBBY";
-                else if (parent == "Button_HostDirect" || text.name == "Button_HostDirect") label = "LOBBY ON MY NETWORK";
-                else if (parent == "Button_Join" || text.name == "Button_Join") label = "JOIN LOBBY";
-                if (label == null) continue;
-                text.text = label;
-                EditorUtility.SetDirty(text);
-            }
-        }
-
-        private const string MainMenuHostNote = "Create lobby gives you a code to send your friend.\nOn my network is for the same Wi-Fi.";
     }
 }

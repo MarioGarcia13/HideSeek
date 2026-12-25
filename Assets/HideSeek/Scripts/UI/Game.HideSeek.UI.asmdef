@@ -4,6 +4,7 @@
     "references": [
         "Game.HideSeek.Core",
         "Game.HideSeek",
+        "Game.HideSeek.Net",
         "Game.Player",
         "Unity.TextMeshPro",
         "UnityEngine.UI",

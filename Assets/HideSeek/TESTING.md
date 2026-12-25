@@ -43,17 +43,20 @@ When a match starts, the Console logs which file was loaded and the values in us
 ## Playing with a friend
 
 1. Send your friend `Builds/HideSeek_Multiplayer.zip`. They unzip it and run `HideSeek.exe`.
-2. You press Play in Unity (or run the same exe), type a name and click **Host online**. Send them the 6-character code.
-3. They type the code and click **Join with code**.
-4. When they appear in the player list, click **Start match** (or press F5). Only the host can start, reset, skip or pick the Seeker.
+2. You open the main menu (Play in Unity, or the same exe), choose **Multiplayer**, type a name and click **HOST**. The lobby opens with a 6-character invite code. **COPY** puts it on the clipboard.
+3. They choose **Multiplayer > JOIN WITH CODE**, type the code and appear in the lobby.
+4. You click **PICK MAP** and, if you like, **MATCH SETTINGS**. Everyone sees the choice at once.
+5. Everyone clicks **READY**. When the last one does and a map is picked, a 5-second countdown starts for all. Anyone can cancel it. At 0 every copy opens the map, and the match starts when all have it open (after 30 seconds it starts without the slow ones, who join in later).
 
-Up to 4 people can play. **Bots: ON/OFF** can be changed between matches. Someone who joins mid-round plays from the next round. If the host leaves, the game ends for everyone.
+Up to 4 people can play. A match needs two; bots count, so with bots on you can start alone. Someone who joins during a match goes straight to the map and plays from the next round. F2 in the map shows the players and the code; there the host can call everyone **Back to lobby**, where the code, map and settings are kept. If the host leaves, everyone goes back to the main menu.
 
-**Host on my network** and **Join by IP** skip Unity's servers. They use UDP port 7777, and Windows may ask the host to allow the game through the firewall.
+**HOST ON MY NETWORK** and **JOIN BY IP ADDRESS** skip Unity's servers. They use UDP port 7777, and Windows may ask the host to allow the game through the firewall.
 
 **After changing the game, make a new build and send it again:** Tools > Hide and Seek > **Build Release (Raises The Version)**, then zip `Builds/HideSeek_Multiplayer` (without the `DoNotShip` folder). Both sides need the same version; the host refuses any other and says who must update. A build made any other way keeps the old number, so raise Version in Player Settings yourself. Playing from the editor counts as the last version built. If you change what is sent over the network, also raise `Version` in `NetProtocol.cs`.
 
-How it works: the host runs the real match (`MatchDirector`), the bots and the doors. Each friend's copy moves its own player, asks the host for catches and doors, and shows what the host reports (`ReplicatedMatch`). The host trusts friends' positions, which is fine for friends but not for public games.
+How the lobby works: `LobbyManager` (in the main menu scene, kept through map loads) owns the connection. The host's copy keeps the `LobbyState`, which holds the rules for ready, countdown and locking, and sends all of it to everyone on each change. `LobbyUI` only shows it. In the map, `NetSession` runs the match over the same connection. To add a rule to the settings, follow the comment on `MatchRule` in `Core/MatchSettingsData.cs`. Maps come from `Assets/HideSeek/UI/MapCatalog.asset`. To rebuild only the online screens: **Tools > Hide and Seek > Add Lobby To Main Menu**.
+
+How the match works: the host runs the real match (`MatchDirector`), the bots and the doors. Each friend's copy moves its own player, asks the host for catches and doors, and shows what the host reports (`ReplicatedMatch`). The host trusts friends' positions, which is fine for friends but not for public games.
 
 To test alone, run two copies on one PC and start the second with `-profile two`.
 
@@ -79,7 +82,7 @@ To add multiplayer to the open scene again without rebuilding it: **Tools > Hide
 
 ## Automated
 
-- [ ] Window > General > Test Runner > EditMode > `Game.HideSeek.Tests`. All 25 tests should pass.
+- [ ] Window > General > Test Runner > EditMode > `Game.HideSeek.Tests`. All 52 tests should pass.
 
 ## Manual pass (about 5 minutes with quick timers)
 
@@ -624,6 +627,22 @@ Tested with real builds on one PC, online through join codes:
 
 The 0.1.9 and 0.3.0 copies were the 0.2.0 build with only its version number changed.
 
-Known, not new: when the host quits with two or more friends in the lobby, its log gets a NullReferenceException from `HostReplicator.Broadcast`. The game is closing and the friends are still told.
+Known, not new: when the host quits with two or more friends in the lobby, its log gets a NullReferenceException from `HostReplicator.Broadcast`. The game is closing and the friends are still told. (Fixed with the lobby below.)
 
 Not tested: two different houses; joining by IP address with different versions (same check); a person playing.
+
+## Lobby before the map (2026-12-24)
+
+Players now meet in a lobby in the main menu, and only then load the map. How to use it: "Playing with a friend" above. The host no longer picks a map before hosting, and Start match and Bots left the F2 menu, because the lobby does both. Copies from before this change cannot join and are told to update. Released as version 0.3.0.
+
+Tested with real builds on one PC, online through invite codes, with a script pressing the game's own buttons and reading what every copy shows:
+- Four players: names, ready lights, settings, map name and picture were the same on all four. Only the host has MATCH SETTINGS and PICK MAP. Everyone ready without a map does not start. A friend cancelled the countdown and nobody loaded; ready again started it from 5. All four opened Spiral Park, and with the hiding time set to 0:30 it took 30 s. Back to lobby kept the code and map; a second match on Testing Grounds worked.
+- Edge cases, 35 of 35: wrong code, two players with one name, a newcomer stopping the countdown, a late joiner, a friend leaving, a friend's game being killed, the host closing the lobby, hosting again, cancelling while the code is fetched, solo, hosting from the F2 menu, alone with bots off.
+- Fifth player: "The game is full." The released 0.2.0 build joining 0.3.0: told to update.
+- By IP address (the editor hosting, a build joining): joins, and is refused with another version.
+- The released 0.3.0 zip, unzipped: the four-player run 41 of 41 checks, the full lobby and old version 18 of 18.
+- Edit-mode tests 52/52. No missing scripts or empty references in the four scenes. No errors in the console.
+
+Also fixed: the exception in the host's log when the host quits with friends (checked twice with three friends, once with a friend as Seeker).
+
+Not tested: two different houses; a person playing; a PC that takes very long to open a map.

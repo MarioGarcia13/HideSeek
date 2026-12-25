@@ -42,8 +42,6 @@ namespace Game.HideSeek.Net
         private float _poseTimer;
         private float _stateTimer;
 
-        public int FriendCount => _peers.Count;
-
         public HostReplicator(NetworkManager net, MatchDirector director, HideSeekActor[] bodyPool)
         {
             _net = net;
@@ -84,6 +82,12 @@ namespace Game.HideSeek.Net
 
         public void Dispose()
         {
+            var messages = _net.CustomMessagingManager;
+            if (messages != null)                       // gone if the connection closed first
+            {
+                messages.UnregisterNamedMessageHandler(NetProtocol.MyPose);
+                messages.UnregisterNamedMessageHandler(NetProtocol.Request);
+            }
             _channel.PhaseChanged -= OnPhaseChanged;
             _channel.RouletteStarted -= OnRouletteStarted;
             _channel.SeekerAssigned -= OnSeekerAssigned;
@@ -97,8 +101,7 @@ namespace Game.HideSeek.Net
             _channel.DamageResolved -= OnDamageResolved;
             foreach (var unsubscribe in _doorUnsubscribe) unsubscribe();
             BreakableGlass.Changed -= OnGlassChanged;
-            foreach (var peer in _peers) peer.Control.Teleported -= peer.OnTeleported;
-            _peers.Clear();
+            for (int i = _peers.Count - 1; i >= 0; i--) Forget(_peers[i]);
         }
 
         // ------------------------------------------------------------ joining and leaving

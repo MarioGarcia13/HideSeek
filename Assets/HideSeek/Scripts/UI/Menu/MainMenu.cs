@@ -1,3 +1,4 @@
+using Game.HideSeek.Net;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,18 +7,20 @@ using UnityEngine.UI;
 namespace Game.HideSeek.UI
 {
     /// <summary>
-    /// The title screen. Solo and Multiplayer lead to the map picker (or join screen), then load the map with
-    /// <see cref="GameLaunch"/>. Settings holds the volume and shake sliders. Esc goes back.
-    /// Buttons are wired in the scene; map cards are made from a template, one per map in the catalog.
+    /// The title screen. Solo leads to the map picker, then loads the map with <see cref="GameLaunch"/>. Multiplayer leads
+    /// to host or join, and from there to the lobby (<see cref="LobbyUI"/>), which is also where players come back to after
+    /// an online match. Settings holds the volume and shake sliders. Esc goes back. Buttons are wired in the scene.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour
     {
-        public enum Screen { Home, Maps, Multiplayer, Settings, Customize }
+        public enum Screen { Home, Maps, Multiplayer, Join, Lobby, Settings, Customize }
 
         [SerializeField] private MapCatalog _catalog;
         [Header("Screens")]
         [SerializeField] private RectTransform _maps;
         [SerializeField] private RectTransform _multiplayer;
+        [SerializeField] private RectTransform _join;
+        [SerializeField] private RectTransform _lobby;
         [SerializeField] private RectTransform _settings;
         [SerializeField] private RectTransform _customize;
         [Tooltip("The Seeker and Hider; hidden while a big screen covers them.")]
@@ -30,20 +33,24 @@ namespace Game.HideSeek.UI
         [SerializeField] private MenuButtonFx _customizeButton;
         [SerializeField] private MenuButtonFx _settingsButton;
         [Header("Map picker")]
-        [SerializeField] private TMP_Text _mapsTitle;
         [SerializeField] private RectTransform _cardRow;
         [SerializeField] private Button _cardTemplate;
         [Header("Multiplayer")]
         [SerializeField] private TMP_InputField _nameInput;
-        [SerializeField] private TMP_InputField _codeInput;
-        [SerializeField] private TMP_InputField _addressInput;
         [SerializeField] private TMP_Text _multiplayerStatus;
+        [SerializeField] private LobbyUI _lobbyUI;
+        [Header("Join prompt (invite code or IP address)")]
+        [SerializeField] private TMP_Text _joinTitle;
+        [SerializeField] private TMP_InputField _joinInput;
+        [SerializeField] private TMP_Text _joinStatus;
+        [Tooltip("Turned off while connecting: host and join buttons.")]
+        [SerializeField] private Button[] _connectButtons = new Button[0];
         [Header("Settings")]
         [SerializeField] private TMP_Text _fullscreenLabel;
         [Header("Feel")]
         [SerializeField] private float _slideSeconds = 0.28f;
 
-        private GameLaunch.Mode _pickFor;
+        private bool _joinByAddress;
         private Screen _screen = Screen.Home;
         private RectTransform _showing;
         private float _slide = 1f;
@@ -54,47 +61,55 @@ namespace Game.HideSeek.UI
             Cursor.visible = true;
             _nameInput.characterLimit = 16;
             _nameInput.text = PlayerPrefs.GetString(GameLaunch.NameKey, string.Empty);
-            BuildCards();
-            foreach (var panel in new[] { _maps, _multiplayer, _settings, _customize }) panel.gameObject.SetActive(false);
+            MapCards.Build(_catalog, _cardTemplate, _cardRow, scene => GameLaunch.Start(GameLaunch.Mode.Solo, scene, ReadName()));
+            _lobbyUI.Build();
+            foreach (var panel in new[] { _maps, _multiplayer, _join, _lobby, _settings, _customize }) panel.gameObject.SetActive(false);
             ShowFullscreen();
         }
 
-        private void BuildCards()
+        private void Start()
         {
-            _cardTemplate.gameObject.SetActive(false);
-            for (int i = 0; i < _catalog.Maps.Length; i++)
+            Manager.Changed += OnLobbyChanged;
+            var mode = GameLaunch.Take(out _, out string target);
+            if (Manager.State != LobbyManager.SessionState.Offline || mode == GameLaunch.Mode.None)
             {
-                var map = _catalog.Maps[i];
-                var card = Instantiate(_cardTemplate, _cardRow);
-                card.gameObject.SetActive(true);
-                card.name = "Card_" + map.Scene;
-                var texts = card.GetComponentsInChildren<TMP_Text>(true);
-                foreach (var text in texts)
-                {
-                    if (text.name == "Name") text.SetText(map.DisplayName);
-                    else if (text.name == "Description") text.SetText(map.Description);
-                }
-                var preview = card.transform.Find("Preview");
-                if (preview != null && map.Preview != null) preview.GetComponent<Image>().sprite = map.Preview;
-                var accent = card.transform.Find("Accent");
-                if (accent != null) accent.GetComponent<Image>().color = map.Accent;
-                bool available = Application.CanStreamedLevelBeLoaded(map.Scene);
-                card.interactable = available;
-                string scene = map.Scene;
-                card.onClick.AddListener(() => PickMap(scene));
+                OnLobbyChanged();                       // back from a match, or from a lost connection
+                return;
             }
+            // Asked for from a map's F2 menu.
+            if (mode == GameLaunch.Mode.JoinOnline || mode == GameLaunch.Mode.JoinDirect)
+            {
+                OpenJoin(mode == GameLaunch.Mode.JoinDirect);
+                _joinInput.text = target ?? string.Empty;
+                ClickJoin();
+                return;
+            }
+            Show(Screen.Multiplayer);
+            if (mode == GameLaunch.Mode.HostOnline) ClickHostOnline();
+            else if (mode == GameLaunch.Mode.HostDirect) ClickHostDirect();
         }
+
+        private void OnDestroy()
+        {
+            if (Manager != null) Manager.Changed -= OnLobbyChanged;
+        }
+
+        private static LobbyManager Manager => LobbyManager.Instance;
 
         // ------------------------------------------------------------ buttons
 
-        public void ClickSolo() => OpenMaps(GameLaunch.Mode.Solo, "SOLO  -  PICK A MAP");
-        public void ClickMultiplayer() => Show(Screen.Multiplayer);
-        public void ClickCustomize() => Show(Screen.Customize);
-        public void ClickSettings() => Show(Screen.Settings);
-        public void ClickBack()
+        public void ClickSolo() => Open(Screen.Maps);
+        public void ClickMultiplayer() => Open(Screen.Multiplayer);
+        public void ClickCustomize() => Open(Screen.Customize);
+        public void ClickSettings() => Open(Screen.Settings);
+        public void ClickBack() => Open(_screen == Screen.Join ? Screen.Multiplayer : Screen.Home);
+
+        /// <summary>The player goes somewhere else: stop connecting, and forget the last message.</summary>
+        private void Open(Screen screen)
         {
-            if (_screen == Screen.Maps && _pickFor != GameLaunch.Mode.Solo) Show(Screen.Multiplayer);
-            else Show(Screen.Home);
+            if (Manager.State == LobbyManager.SessionState.Connecting) Manager.Leave();
+            Manager.ClearStatus();
+            Show(screen);
         }
 
         public void ClickQuit()
@@ -106,29 +121,16 @@ namespace Game.HideSeek.UI
 #endif
         }
 
-        public void ClickHostOnline() => OpenMaps(GameLaunch.Mode.HostOnline, "CREATE LOBBY  -  PICK A MAP");
-        public void ClickHostDirect() => OpenMaps(GameLaunch.Mode.HostDirect, "LOBBY ON MY NETWORK  -  PICK A MAP");
+        public void ClickHostOnline() => Manager.HostOnline(ReadName());
+        public void ClickHostDirect() => Manager.HostDirect(ReadName());
+        public void ClickJoinWithCode() => OpenJoin(byAddress: false);
+        public void ClickJoinByAddress() => OpenJoin(byAddress: true);
 
-        public void ClickJoinOnline()
+        /// <summary>The prompt's JOIN button, and Enter in its field.</summary>
+        public void ClickJoin()
         {
-            string code = _codeInput.text.Trim().ToUpperInvariant();
-            if (code.Length == 0)
-            {
-                _multiplayerStatus.SetText("Type your friend's join code first.");
-                return;
-            }
-            GameLaunch.Start(GameLaunch.Mode.JoinOnline, JoinMap(), ReadName(), code);
-        }
-
-        public void ClickJoinDirect()
-        {
-            string address = _addressInput.text.Trim();
-            if (!System.Net.IPAddress.TryParse(address, out _))
-            {
-                _multiplayerStatus.SetText("Type the host's IP address, like 192.168.1.20.");
-                return;
-            }
-            GameLaunch.Start(GameLaunch.Mode.JoinDirect, JoinMap(), ReadName(), address);
+            if (_joinByAddress) Manager.JoinDirect(_joinInput.text, ReadName());
+            else Manager.JoinOnline(_joinInput.text, ReadName());
         }
 
         public void ClickFullscreen()
@@ -136,15 +138,6 @@ namespace Game.HideSeek.UI
             bool on = !UnityEngine.Screen.fullScreen;
             UnityEngine.Screen.fullScreen = on;
             ShowFullscreen(on);
-        }
-
-        private void PickMap(string scene) => GameLaunch.Start(_pickFor, scene, ReadName());
-
-        // A friend's copy guesses the last map played; the host sends it to the right one if not.
-        private string JoinMap()
-        {
-            string last = GameLaunch.LastMap;
-            return Application.CanStreamedLevelBeLoaded(last) ? last : _catalog.Maps[0].Scene;
         }
 
         private string ReadName()
@@ -159,11 +152,33 @@ namespace Game.HideSeek.UI
 
         // ------------------------------------------------------------ screens
 
-        private void OpenMaps(GameLaunch.Mode mode, string title)
+        private void OpenJoin(bool byAddress)
         {
-            _pickFor = mode;
-            _mapsTitle.SetText(title);
-            Show(Screen.Maps);
+            _joinByAddress = byAddress;
+            _joinTitle.SetText(byAddress ? "JOIN BY IP ADDRESS" : "JOIN WITH CODE");
+            _joinInput.characterLimit = byAddress ? 45 : 12;
+            _joinInput.text = string.Empty;
+            ((TMP_Text)_joinInput.placeholder).SetText(byAddress ? "Host's IP address" : "Invite code");
+            Open(Screen.Join);
+            _joinInput.ActivateInputField();
+        }
+
+        /// <summary>In a lobby: show it. No longer in one: back to the multiplayer screen, which says why.</summary>
+        private void OnLobbyChanged()
+        {
+            var state = Manager.State;
+            if (state == LobbyManager.SessionState.Connected && _screen != Screen.Lobby) Show(Screen.Lobby);
+            else if (state == LobbyManager.SessionState.Offline && _screen == Screen.Lobby) Show(Screen.Multiplayer);
+            else if (state == LobbyManager.SessionState.Offline && _screen == Screen.Home && Manager.Status.Length > 0) Show(Screen.Multiplayer);
+            else ShowStatus();
+        }
+
+        private void ShowStatus()
+        {
+            _multiplayerStatus.SetText(Manager != null ? Manager.Status : string.Empty);
+            _joinStatus.SetText(Manager != null ? Manager.Status : string.Empty);
+            bool idle = Manager == null || Manager.State == LobbyManager.SessionState.Offline;
+            foreach (var button in _connectButtons) button.interactable = idle;
         }
 
         public void Show(Screen screen)
@@ -173,6 +188,8 @@ namespace Game.HideSeek.UI
             {
                 Screen.Maps => _maps,
                 Screen.Multiplayer => _multiplayer,
+                Screen.Join => _join,
+                Screen.Lobby => _lobby,
                 Screen.Settings => _settings,
                 Screen.Customize => _customize,
                 _ => null,
@@ -184,11 +201,11 @@ namespace Game.HideSeek.UI
                 next.gameObject.SetActive(true);
                 _slide = 0f;
             }
-            _multiplayerStatus.SetText(string.Empty);
+            ShowStatus();
             _lineup.SetActive(screen == Screen.Home || screen == Screen.Customize);
             if (_lineupLabels != null) _lineupLabels.SetActive(screen == Screen.Home);
-            _soloButton.Selected = screen == Screen.Maps && _pickFor == GameLaunch.Mode.Solo;
-            _multiplayerButton.Selected = screen == Screen.Multiplayer || (screen == Screen.Maps && _pickFor != GameLaunch.Mode.Solo);
+            _soloButton.Selected = screen == Screen.Maps;
+            _multiplayerButton.Selected = screen == Screen.Multiplayer || screen == Screen.Join;
             _customizeButton.Selected = screen == Screen.Customize;
             _settingsButton.Selected = screen == Screen.Settings;
         }
@@ -196,7 +213,7 @@ namespace Game.HideSeek.UI
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && _screen != Screen.Home) ClickBack();
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && _screen != Screen.Home && _screen != Screen.Lobby) ClickBack();
 
             // New screens swing in from the right with a small overshoot.
             if (_showing == null || _slide >= 1f) return;

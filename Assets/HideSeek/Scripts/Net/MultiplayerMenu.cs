@@ -10,9 +10,10 @@ using UnityEngine.UI;
 namespace Game.HideSeek.Net
 {
     /// <summary>
-    /// Host / join screen. Open at start and with F2. While open it frees the cursor and blocks player input.
-    /// In a session before the host starts the match it is the lobby: it covers the map, shows the code and who has
-    /// joined, and stays open (F2 does nothing) until the host presses Start. Button handlers are wired in the scene.
+    /// The menu inside a map. Open at start and with F2. While open it frees the cursor and blocks player input.
+    /// Offline it can send the player to the main menu's lobby to host or join. In an online match it shows the code and
+    /// who is playing, and the host can call everyone back to the lobby. Until the match starts it covers the map and
+    /// stays open. Button handlers are wired in the scene.
     /// </summary>
     public sealed class MultiplayerMenu : MonoBehaviour
     {
@@ -33,15 +34,14 @@ namespace Game.HideSeek.Net
         [SerializeField] private TMP_Text _codeText;
         [SerializeField] private TMP_Text _playersText;
         [SerializeField] private Button _copyButton;
-        [SerializeField] private Button _startButton;
-        [SerializeField] private Button _botsButton;
-        [SerializeField] private TMP_Text _botsLabel;
+        [Tooltip("Host only: ends the match and brings everyone back to the lobby.")]
+        [SerializeField] private Button _lobbyButton;
         [SerializeField] private TMP_Text _leaveLabel;
-        [Header("Lobby")]
-        [Tooltip("Full-screen cover behind the panel, shown only in the lobby so nobody sees or uses the map yet.")]
+        [Header("Before the match")]
+        [Tooltip("Full-screen cover behind the panel until the match starts, so nobody sees or uses the map yet.")]
         [SerializeField] private GameObject _lobbyBackdrop;
         [SerializeField] private TMP_Text _titleText;
-        [Tooltip("Hidden in the lobby: there is no game to go back to until the host starts.")]
+        [Tooltip("Hidden until the match starts: there is no game to go back to yet.")]
         [SerializeField] private GameObject _backToGameButton;
         [SerializeField] private GameObject _footer;
 
@@ -52,17 +52,9 @@ namespace Game.HideSeek.Net
 
         public bool IsOpen => _root.activeSelf;
 
-        /// <summary>In a session (or joining one) and the host has not started a match yet.</summary>
-        public bool InLobby
-        {
-            get
-            {
-                var state = _session.State;
-                bool inSession = state == NetSession.SessionState.Connecting || state == NetSession.SessionState.Hosting
-                                 || state == NetSession.SessionState.Joined;
-                return inSession && CurrentPhase == MatchPhase.Idle;
-            }
-        }
+        /// <summary>Online, and the match is not running: loading, waiting for others, or leaving.</summary>
+        public bool Waiting => _session.State == NetSession.SessionState.Leaving
+                               || (_session.State != NetSession.SessionState.Offline && CurrentPhase == MatchPhase.Idle);
 
         // A friend's director does not run the match; the replicated view has the host's phase.
         private MatchPhase CurrentPhase
@@ -107,9 +99,9 @@ namespace Game.HideSeek.Net
         private void Update()
         {
             var keyboard = Keyboard.current;
-            bool lobby = InLobby;
-            if (keyboard != null && keyboard.f2Key.wasPressedThisFrame && !lobby) SetOpen(!IsOpen);
-            if (lobby && !IsOpen) SetOpen(true);        // the lobby cannot be closed; only the host's Start ends it
+            bool waiting = Waiting;
+            if (keyboard != null && keyboard.f2Key.wasPressedThisFrame && !waiting) SetOpen(!IsOpen);
+            if (waiting && !IsOpen) SetOpen(true);      // cannot be closed until the match starts
             if (!IsOpen) return;
 
             // The debug panel can re-lock the cursor when it closes.
@@ -125,54 +117,41 @@ namespace Game.HideSeek.Net
 
         // ------------------------------------------------------------ buttons
 
-        public void ClickHostOnline() => _session.HostOnline(ReadName("Host"));
-        public void ClickJoinOnline() => _session.JoinOnline(_codeInput.text, ReadName("Friend"));
-        public void ClickHostDirect() => _session.HostDirect(ReadName("Host"));
-        public void ClickJoinDirect() => _session.JoinDirect(_addressInput.text, ReadName("Friend"));
+        // The lobby is in the main menu, so hosting and joining go there.
+        public void ClickHostOnline() => OpenLobby(GameLaunch.Mode.HostOnline);
+        public void ClickJoinOnline() => OpenLobby(GameLaunch.Mode.JoinOnline, _codeInput.text);
+        public void ClickHostDirect() => OpenLobby(GameLaunch.Mode.HostDirect);
+        public void ClickJoinDirect() => OpenLobby(GameLaunch.Mode.JoinDirect, _addressInput.text);
         public void ClickPlay() => SetOpen(false);
         public void ClickLeave() => _session.Leave();
+        public void ClickBackToLobby() => _session.ReturnToLobby();
 
-        /// <summary>Leaves any game (friends are disconnected) and goes back to the main menu.</summary>
-        public void ClickMainMenu() => GameLaunch.BackToMenu();
+        /// <summary>Leaves any game (a host's friends are disconnected) and goes back to the main menu.</summary>
+        public void ClickMainMenu()
+        {
+            if (_session.State == NetSession.SessionState.Offline) GameLaunch.BackToMenu();
+            else _session.Leave();
+        }
 
         public void ClickCopy()
         {
             if (!string.IsNullOrEmpty(_session.JoinCode)) GUIUtility.systemCopyBuffer = _session.JoinCode;
         }
 
-        public void ClickStart()
-        {
-            _session.Director.StartMatch();
-            if (CurrentPhase == MatchPhase.Idle)
-            {
-                // Not started (alone with bots off): say why, and leave it up for a few seconds.
-                _statusText.SetText("Need at least 2 players: wait for a friend, or turn bots on.");
-                _refreshTimer = 4f;
-                return;
-            }
-            SetOpen(false);
-        }
-
-        public void ClickBots()
-        {
-            _session.Director.SetBotsEnabled(!_session.Director.BotsEnabled);
-            Refresh();
-        }
-
         // ------------------------------------------------------------ display
 
-        private string ReadName(string fallback)
+        private void OpenLobby(GameLaunch.Mode mode, string target = null)
         {
-            string cleaned = NetProtocol.CleanName(_nameInput.text, string.Empty);
-            PlayerPrefs.SetString(NameKey, cleaned);
-            return cleaned.Length > 0 ? cleaned : fallback;
+            string playerName = NetProtocol.CleanName(_nameInput.text, string.Empty);
+            PlayerPrefs.SetString(NameKey, playerName);
+            GameLaunch.Start(mode, GameLaunch.MenuScene, playerName, target);
         }
 
         public void SetOpen(bool open)
         {
-            if (!open && InLobby) open = true;
+            if (!open && Waiting) open = true;
             _root.SetActive(open);
-            if (_lobbyBackdrop != null) _lobbyBackdrop.SetActive(open && InLobby);   // a sibling of the panel: hide it here too
+            if (_lobbyBackdrop != null) _lobbyBackdrop.SetActive(open && Waiting);   // a sibling of the panel: hide it here too
             _gate.MenuOpen = open;
             _cursorLock.enabled = !open;                // a click on a button must not capture the cursor
             if (open) _cursorLock.Unlock();
@@ -187,28 +166,22 @@ namespace Game.HideSeek.Net
             bool offline = state == NetSession.SessionState.Offline;
             bool hosting = state == NetSession.SessionState.Hosting;
             bool joined = state == NetSession.SessionState.Joined;
-            bool lobby = InLobby;
+            bool waiting = Waiting;
             _offlineGroup.SetActive(offline);
             _sessionGroup.SetActive(!offline);
-            if (_lobbyBackdrop != null) _lobbyBackdrop.SetActive(lobby);
-            if (_titleText != null) _titleText.SetText(lobby ? "LOBBY" : "HIDE & SEEK");
-            if (_backToGameButton != null) _backToGameButton.SetActive(!lobby);
-            if (_footer != null) _footer.SetActive(!lobby);
+            if (_lobbyBackdrop != null) _lobbyBackdrop.SetActive(waiting);
+            if (_titleText != null) _titleText.SetText(waiting ? "GET READY" : "HIDE & SEEK");
+            if (_backToGameButton != null) _backToGameButton.SetActive(!waiting);
+            if (_footer != null) _footer.SetActive(!waiting);
             _statusText.SetText(_session.Status);
             if (offline) return;
 
-            bool hasCode = hosting && !string.IsNullOrEmpty(_session.JoinCode);
-            _codeText.SetText(hasCode ? _session.JoinCode : hosting ? "LOCAL GAME" : joined ? (lobby ? "IN LOBBY" : "CONNECTED") : "...");
+            bool hasCode = !string.IsNullOrEmpty(_session.JoinCode);
+            _codeText.SetText(hasCode ? _session.JoinCode : "LOCAL GAME");
             _copyButton.gameObject.SetActive(hasCode);
 
-            bool idle = CurrentPhase == MatchPhase.Idle;
-            _startButton.gameObject.SetActive(hosting);
-            _startButton.interactable = idle;
-            _botsButton.gameObject.SetActive(hosting);
-            _botsButton.interactable = idle;
-            _botsLabel.SetText(_session.Director.BotsEnabled ? "Bots: ON" : "Bots: OFF");
-            _leaveLabel.SetText(hosting ? (lobby ? "Close lobby" : "Stop hosting") : joined ? "Leave" : "Cancel");
-            if (joined && lobby) _statusText.SetText("In the lobby. Waiting for the host to start...");
+            _lobbyButton.gameObject.SetActive(hosting);
+            _leaveLabel.SetText(hosting ? "Stop hosting" : "Leave");
 
             _players.Clear();
             var view = _session.Director.Channel.View;

@@ -125,8 +125,6 @@ namespace Game.HideSeek.EditorTools
             Label(online, "Players", 326f);
             var players = Text(online, "Players", string.Empty, 26f, TextAlignmentOptions.TopLeft, FontStyles.Normal);
             Row(players.rectTransform, 356f, 220f);
-            var start = MenuButton(online, resources, "Start match", 584f, 0f, 0.49f, menu.ClickStart);
-            var bots = MenuButton(online, resources, "Bots: ON", 584f, 0.51f, 1f, menu.ClickBots);
             MenuButton(online, resources, "Back to game (F2)", 648f, 0f, 0.49f, menu.ClickPlay);
             var leave = MenuButton(online, resources, "Leave", 648f, 0.51f, 1f, menu.ClickLeave);
 
@@ -149,9 +147,6 @@ namespace Game.HideSeek.EditorTools
             Set(menu, "_codeText", code);
             Set(menu, "_playersText", players);
             Set(menu, "_copyButton", copy);
-            Set(menu, "_startButton", start);
-            Set(menu, "_botsButton", bots);
-            Set(menu, "_botsLabel", bots.GetComponentInChildren<TMP_Text>());
             Set(menu, "_leaveLabel", leave.GetComponentInChildren<TMP_Text>());
             AddLobby(menu);
         }

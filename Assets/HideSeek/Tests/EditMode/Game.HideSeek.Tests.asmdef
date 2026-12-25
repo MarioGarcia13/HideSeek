@@ -5,6 +5,8 @@
         "Game.HideSeek.Core",
         "Game.HideSeek.Net",
         "Game.Player",
+        "Unity.Collections",
+        "Unity.Netcode.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

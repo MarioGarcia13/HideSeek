@@ -49,6 +49,13 @@ namespace Game.HideSeek.Net
             HingedInteractable.RemoteRequest = null;
             BreakableGlass.RemoteRequest = null;
             _match?.Dispose();
+            var messages = _net.CustomMessagingManager;
+            if (messages == null) return;               // gone if the connection closed first
+            foreach (string name in new[]
+                     {
+                         NetProtocol.Welcome, NetProtocol.State, NetProtocol.Teleport, NetProtocol.Push,
+                         NetProtocol.Door, NetProtocol.Glass, NetProtocol.Poses,
+                     }) messages.UnregisterNamedMessageHandler(name);
         }
 
         public void Tick(float deltaTime)

@@ -281,6 +281,8 @@ namespace Game.HideSeek.EditorTools
             eventSystem.AddComponent<EventSystem>();
             eventSystem.AddComponent<InputSystemUIInputModule>();
 
+            BuildLobbyManager();
+
             var root = new GameObject("MainMenu");
             var menu = root.AddComponent<MainMenu>();
             Set(menu, "_catalog", catalog);
@@ -290,13 +292,13 @@ namespace Game.HideSeek.EditorTools
             var ui = CreateCanvas(root.transform, "Canvas_Menu", 10, raycaster: true);
             BuildHome(ui, menu);
             BuildMapScreen(ui, menu);
-            BuildMultiplayerScreen(ui, menu);
             BuildSettingsScreen(ui, menu);
             BuildCustomizeScreen(ui, menu);
+            BuildOnlineScreens(ui, menu, catalog);
             Set(menu, "_lineup", lineup);
             Set(menu, "_lineupLabels", lineup.transform.Find("Canvas_Lineup").gameObject);
             // Saved hidden so the scene is easy to edit; the menu shows them when picked.
-            foreach (var screen in new[] { "Screen_Maps", "Screen_Multiplayer", "Screen_Settings", "Screen_Customize" })
+            foreach (var screen in new[] { "Screen_Maps", "Screen_Settings", "Screen_Customize" })
                 ui.Find(screen).gameObject.SetActive(false);
 
             // Click and hover sounds, using the game's sound library.
@@ -542,10 +544,21 @@ namespace Game.HideSeek.EditorTools
 
         private static void BuildMapScreen(RectTransform ui, MainMenu menu)
         {
-            var body = MenuScreen(ui, "Screen_Maps", "PICK A MAP", Sun, new Vector2(1180f, 820f), ScreenPosition);
+            var body = MenuScreen(ui, "Screen_Maps", SoloMapsTitle, Sun, new Vector2(1180f, 820f), ScreenPosition);
             Set(menu, "_maps", body.parent);
-            Set(menu, "_mapsTitle", body.Find("Tab/Title").GetComponent<TMP_Text>());
+            var card = MapCardRow(body);
+            Set(menu, "_cardRow", card.transform.parent);
+            Set(menu, "_cardTemplate", card);
 
+            var hint = Dark(body, "Hint", "Click a map to play it", 24f, TextAlignmentOptions.Right, FontStyles.Italic);
+            hint.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f);
+            Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-50f, 66f), new Vector2(600f, 40f), new Vector2(1f, 0.5f));
+            BackButton(body, menu, Vector2.zero, new Vector2(150f, 70f));
+        }
+
+        /// <summary>The row of map cards. Returns the template card, which MapCards copies once per map.</summary>
+        private static Button MapCardRow(RectTransform body)
+        {
             var row = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
             row.SetParent(body, false);
             Place(row, Middle, Middle, new Vector2(0f, 20f), new Vector2(1100f, 580f));
@@ -554,9 +567,7 @@ namespace Game.HideSeek.EditorTools
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-            Set(menu, "_cardRow", row);
 
-            // The template card; the menu copies it once per map when it opens.
             var card = Chunky(row, "CardTemplate", null, Color.white, 10f, Middle, Vector2.zero, new Vector2(340f, 530f), 0f, null);
             var cardRect = (RectTransform)card.transform;
             card.transform.Find("Face").GetComponent<Image>().sprite = UiSprite("UI_Panel");
@@ -570,47 +581,14 @@ namespace Game.HideSeek.EditorTools
             accent.pixelsPerUnitMultiplier = 6f;
             Place(accent.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -208f), new Vector2(300f, 16f), new Vector2(0.5f, 1f));
             var mapName = Dark(cardRect, "Name", "Map", 38f, TextAlignmentOptions.Center);
-            Place(mapName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -234f), new Vector2(316f, 56f), new Vector2(0.5f, 1f));
+            mapName.textWrappingMode = TextWrappingModes.NoWrap;
+            mapName.enableAutoSizing = true;            // long names shrink onto one line
+            mapName.fontSizeMin = 24f;
+            mapName.fontSizeMax = 38f;
+            Place(mapName.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -234f), new Vector2(286f, 56f), new Vector2(0.5f, 1f));
             var description = Dark(cardRect, "Description", "About the map", 23f, TextAlignmentOptions.Top, FontStyles.Normal);
             Place(description.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -298f), new Vector2(304f, 210f), new Vector2(0.5f, 1f));
-            Set(menu, "_cardTemplate", card);
-
-            var hint = Dark(body, "Hint", "Click a map to play it", 24f, TextAlignmentOptions.Right, FontStyles.Italic);
-            hint.color = new Color(Ink.r, Ink.g, Ink.b, 0.6f);
-            Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-50f, 66f), new Vector2(600f, 40f), new Vector2(1f, 0.5f));
-            BackButton(body, menu, Vector2.zero, new Vector2(150f, 70f));
-        }
-
-        private static void BuildMultiplayerScreen(RectTransform ui, MainMenu menu)
-        {
-            var body = MenuScreen(ui, "Screen_Multiplayer", "MULTIPLAYER", Sky, new Vector2(1180f, 820f), ScreenPosition);
-            Set(menu, "_multiplayer", body.parent);
-            var resources = new TMP_DefaultControls.Resources { inputField = UiSprite("UI_Panel") };
-
-            DarkAt(body, "NameLabel", "Your name", 30f, new Vector2(70f, -100f), new Vector2(400f, 40f));
-            Set(menu, "_nameInput", MenuField(body, resources, "NameInput", "Type your name", new Vector2(70f, -146f), 500f));
-
-            DarkAt(body, "HostLabel", "Create a lobby", 30f, new Vector2(70f, -260f), new Vector2(500f, 40f));
-            Chunky(body, "Button_HostOnline", "CREATE LOBBY", Sky, 34f, TopLeft, new Vector2(320f, -352f), new Vector2(500f, 84f), 1f, menu.ClickHostOnline);
-            Chunky(body, "Button_HostDirect", "LOBBY ON MY NETWORK", Sky, 30f, TopLeft, new Vector2(320f, -458f), new Vector2(500f, 84f), -1f, menu.ClickHostDirect);
-            DarkAt(body, "HostNote", MainMenuHostNote, 22f,
-                new Vector2(70f, -514f), new Vector2(520f, 80f), TextAlignmentOptions.TopLeft, FontStyles.Normal);
-
-            DarkAt(body, "JoinLabel", "Join a lobby", 30f, new Vector2(640f, -260f), new Vector2(500f, 40f));
-            var code = MenuField(body, resources, "CodeInput", "Friend's code", new Vector2(640f, -308f), 470f);
-            code.characterLimit = 12;
-            Set(menu, "_codeInput", code);
-            Chunky(body, "Button_Join", "JOIN LOBBY", Sun, 34f, TopLeft, new Vector2(875f, -424f), new Vector2(470f, 80f), 1f, menu.ClickJoinOnline);
-            var address = MenuField(body, resources, "AddressInput", "Host's IP address", new Vector2(640f, -494f), 470f);
-            address.characterLimit = 45;
-            Set(menu, "_addressInput", address);
-            Chunky(body, "Button_JoinDirect", "JOIN BY IP", Sun, 32f, TopLeft, new Vector2(875f, -610f), new Vector2(470f, 80f), -1f, menu.ClickJoinDirect);
-
-            var status = Dark(body, "Status", string.Empty, 26f, TextAlignmentOptions.Center);
-            status.color = new Color(0.8f, 0.2f, 0.15f);
-            Place(status.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(100f, 70f), new Vector2(760f, 50f));
-            Set(menu, "_multiplayerStatus", status);
-            BackButton(body, menu, Vector2.zero, new Vector2(150f, 70f));
+            return card;
         }
 
         private static TMP_InputField MenuField(RectTransform parent, TMP_DefaultControls.Resources resources, string name, string hint,
