@@ -74,7 +74,7 @@ namespace Game.HideSeek.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EnsureLayers();
             ConfigureNavMeshAgent();
-            s_props = null;
+            s_catalog = null;
             s_doorNumber = 0;
             s_gateFlipKnown = false;
             s_signalOff = null;
@@ -133,33 +133,33 @@ namespace Game.HideSeek.EditorTools
         {
             return new ParkMaterials
             {
-                Grass = Mat("SP_Grass", new Color(0.45f, 0.66f, 0.33f)),
-                Asphalt = Mat("SP_Asphalt", new Color(0.25f, 0.26f, 0.29f)),
-                Sidewalk = Mat("SP_Sidewalk", new Color(0.74f, 0.73f, 0.70f)),
-                Line = Mat("SP_Line", new Color(0.96f, 0.95f, 0.88f)),
-                Gravel = Mat("SP_Gravel", new Color(0.82f, 0.74f, 0.58f)),
-                Paving = Mat("SP_Paving", new Color(0.78f, 0.70f, 0.62f)),
-                Hedge = Mat("SP_Hedge", new Color(0.22f, 0.45f, 0.22f)),
-                Rubber = Mat("SP_Rubber", new Color(0.30f, 0.55f, 0.72f)),
-                Sand = Mat("SP_Sand", new Color(0.90f, 0.81f, 0.58f)),
-                Stone = Mat("SP_Stone", new Color(0.72f, 0.70f, 0.66f)),
-                Perimeter = Mat("SP_Perimeter", new Color(0.62f, 0.42f, 0.34f)),
+                Grass = Mat("Grass_Park_A", new Color(0.45f, 0.66f, 0.33f)),
+                Asphalt = Mat("Asphalt_Park_A", new Color(0.25f, 0.26f, 0.29f)),
+                Sidewalk = Mat("Sidewalk_Park_A", new Color(0.74f, 0.73f, 0.70f)),
+                Line = Mat("Line_Park_A", new Color(0.96f, 0.95f, 0.88f)),
+                Gravel = Mat("Gravel_Park_A", new Color(0.82f, 0.74f, 0.58f)),
+                Paving = Mat("Paving_Park_A", new Color(0.78f, 0.70f, 0.62f)),
+                Hedge = Mat("Hedge_Park_A", new Color(0.22f, 0.45f, 0.22f)),
+                Rubber = Mat("Rubber_Park_A", new Color(0.30f, 0.55f, 0.72f)),
+                Sand = Mat("Sand_Park_A", new Color(0.90f, 0.81f, 0.58f)),
+                Stone = Mat("Stone_Park_A", new Color(0.72f, 0.70f, 0.66f)),
+                Perimeter = Mat("Perimeter_Park_A", new Color(0.62f, 0.42f, 0.34f)),
                 Roof = pm.Roof,
-                BankWall = Mat("SP_BankWall", new Color(0.90f, 0.85f, 0.74f)),
-                BankTrim = Mat("SP_BankTrim", new Color(0.55f, 0.44f, 0.28f)),
-                Marble = Mat("SP_Marble", new Color(0.88f, 0.87f, 0.84f)),
-                Carpet = Mat("SP_Carpet", new Color(0.30f, 0.36f, 0.52f)),
+                BankWall = Mat("BankWall_Park_A", new Color(0.90f, 0.85f, 0.74f)),
+                BankTrim = Mat("BankTrim_Park_A", new Color(0.55f, 0.44f, 0.28f)),
+                Marble = Mat("Marble_Park_A", new Color(0.88f, 0.87f, 0.84f)),
+                Carpet = Mat("Carpet_Park_A", new Color(0.30f, 0.36f, 0.52f)),
                 Wood = pm.Wood,
-                Steel = Mat("SP_VaultSteel", new Color(0.55f, 0.58f, 0.62f)),
-                Concrete = Mat("SP_Concrete", new Color(0.58f, 0.58f, 0.57f)),
-                Brick = Mat("SP_Brick", new Color(0.70f, 0.38f, 0.30f)),
+                Steel = Mat("VaultSteel_Park_A", new Color(0.55f, 0.58f, 0.62f)),
+                Concrete = Mat("Concrete_Park_A", new Color(0.58f, 0.58f, 0.57f)),
+                Brick = Mat("Brick_Park_A", new Color(0.70f, 0.38f, 0.30f)),
                 Tile = pm.Tile,
-                Lot = Mat("SP_Lot", new Color(0.33f, 0.34f, 0.37f)),
+                Lot = Mat("Lot_Park_A", new Color(0.33f, 0.34f, 0.37f)),
                 Seeker = pm.Seeker,
                 HiderPad = pm.HiderPad,
                 Water = pm.Water,
                 City = pm.City,
-                Board = Mat("SP_SignGreen", new Color(0.12f, 0.45f, 0.29f)),
+                Board = Mat("SignGreen_Park_A", new Color(0.12f, 0.45f, 0.29f)),
                 RedBoard = pm.RedBoard,
                 BlueBoard = pm.BlueBoard,
                 Lamp = pm.Lamp,

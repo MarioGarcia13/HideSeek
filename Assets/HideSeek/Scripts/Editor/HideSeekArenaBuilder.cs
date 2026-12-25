@@ -59,17 +59,17 @@ namespace Game.HideSeek.EditorTools
 
             var mats = new Materials
             {
-                Floor = Mat("HS_Floor", new Color(0.42f, 0.44f, 0.47f)),
-                Wall = Mat("HS_Wall", new Color(0.62f, 0.63f, 0.66f)),
-                Cover = Mat("HS_Cover", new Color(0.86f, 0.55f, 0.25f)),
-                Tower = Mat("HS_Tower", new Color(0.5f, 0.6f, 0.5f)),
-                Hazard = Mat("HS_Hazard", new Color(0.9f, 0.1f, 0.1f)),
-                SeekerRoom = Mat("HS_SeekerRoom", new Color(0.45f, 0.2f, 0.2f)),
-                HouseWall = Mat("HS_HouseWall", new Color(0.86f, 0.81f, 0.7f)),
-                HouseFloor = Mat("HS_HouseFloor", new Color(0.52f, 0.37f, 0.24f)),
-                Door = Mat("HS_Door", new Color(0.36f, 0.22f, 0.12f)),
-                Roof = Mat("HS_Roof", new Color(0.45f, 0.2f, 0.16f)),
-                Cellar = Mat("HS_Cellar", new Color(0.34f, 0.34f, 0.36f)),
+                Floor = Mat("Floor_Arena_A", new Color(0.42f, 0.44f, 0.47f)),
+                Wall = Mat("Wall_Arena_A", new Color(0.62f, 0.63f, 0.66f)),
+                Cover = Mat("Cover_Arena_A", new Color(0.86f, 0.55f, 0.25f)),
+                Tower = Mat("Tower_Arena_A", new Color(0.5f, 0.6f, 0.5f)),
+                Hazard = Mat("Hazard_Arena_A", new Color(0.9f, 0.1f, 0.1f)),
+                SeekerRoom = Mat("SeekerRoom_Arena_A", new Color(0.45f, 0.2f, 0.2f)),
+                HouseWall = Mat("HouseWall_Arena_A", new Color(0.86f, 0.81f, 0.7f)),
+                HouseFloor = Mat("HouseFloor_Arena_A", new Color(0.52f, 0.37f, 0.24f)),
+                Door = Mat("Door_Arena_A", new Color(0.36f, 0.22f, 0.12f)),
+                Roof = Mat("Roof_Arena_A", new Color(0.45f, 0.2f, 0.16f)),
+                Cellar = Mat("Cellar_Arena_A", new Color(0.34f, 0.34f, 0.36f)),
             };
 
             BuildLighting();

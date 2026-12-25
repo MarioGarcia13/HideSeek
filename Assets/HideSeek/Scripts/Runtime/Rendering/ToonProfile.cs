@@ -113,7 +113,7 @@ namespace Game.HideSeek.Rendering
         {
             Write(new MaterialTarget(material));
             material.SetShaderPassEnabled(ToonShaderIds.OutlinePass, _outlineWidth > 0f);
-            // The keyword is per material, so a material shared by several models (M_CharactersToon) keeps it on once any
+            // The keyword is per material, so a material shared by several models (Toon_Character_A) keeps it on once any
             // of them has detail; models without detail then write zero strengths and neutral maps, which change nothing.
             // The toggle float goes on too: the material inspector resets the keyword to match it.
             if (HasDetail && _detailMapping == DetailMapping.SecondUv)

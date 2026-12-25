@@ -390,15 +390,15 @@ namespace Game.HideSeek.EditorTools
             Place(hiderLabel.rectTransform, new Vector2(0.833f, 1f), new Vector2(0.833f, 1f), new Vector2(0f, -120f), new Vector2(560f, 120f));
             hiderLabel.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -4f);
 
-            AddMenuCharacter(lineup.transform, "CHR_Seeker", controller, new Vector3(0f, 0f, 0f), 180f, MenuCharacter.Kind.Seeker, question.rectTransform);
-            AddMenuCharacter(lineup.transform, "CHR_Hider", controller, new Vector3(1.9f, 0f, 0f), 200f, MenuCharacter.Kind.Hider, null);
+            AddMenuCharacter(lineup.transform, "Character_Seeker_01", controller, new Vector3(0f, 0f, 0f), 180f, MenuCharacter.Kind.Seeker, question.rectTransform);
+            AddMenuCharacter(lineup.transform, "Character_Hider_01", controller, new Vector3(1.9f, 0f, 0f), 200f, MenuCharacter.Kind.Hider, null);
             return lineup;
         }
 
         private static void AddMenuCharacter(Transform parent, string model, RuntimeAnimatorController controller, Vector3 position,
             float yaw, MenuCharacter.Kind kind, RectTransform question)
         {
-            var holder = new GameObject(model.Replace("CHR_", "Menu"));
+            var holder = new GameObject("Menu" + model.Split('_')[1]);
             holder.transform.SetParent(parent, false);
             holder.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             var animator = AddModel(holder.transform, model, controller);

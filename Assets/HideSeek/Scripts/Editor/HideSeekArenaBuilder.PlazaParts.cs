@@ -26,7 +26,6 @@ namespace Game.HideSeek.EditorTools
         private static Hole WindowAt(float at, float width) => new Hole { Kind = Opening.Window, At = at, Width = width, Bottom = WindowSill, Top = WindowTop };
         private static Hole GapAt(float at, float width) => new Hole { Kind = Opening.Gap, At = at, Width = width, Top = 2.75f };
 
-        private static Dictionary<string, Mesh> s_props;
         private static Material s_propMaterial, s_glass, s_doorMaterial, s_gateMaterial, s_veil;
         private static int s_doorNumber;
 
@@ -222,39 +221,35 @@ namespace Game.HideSeek.EditorTools
             "FireHydrant", "Bollard", "RoadBarrier", "GoldBars", "Rock", "RockSmall",
         };
 
-        private static Mesh PropMesh(string name)
-        {
-            if (s_props == null)
-            {
-                s_props = new Dictionary<string, Mesh>();
-                foreach (string set in new[] { "Medical", "Office", "Outdoor", "Street" })
-                    foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"{Art}/Models/Props/PRP_{set}.fbx"))
-                        if (asset is Mesh mesh) s_props[mesh.name] = mesh;
-            }
-            if (!s_props.TryGetValue("PRP_" + name, out var found)) throw new System.ArgumentException("No prop called " + name);
-            return found;
-        }
-
         private static GameObject Prop(Transform parent, string name, Vector3 position, float yaw, bool solid = true, float scale = 1f)
+            => Prop(parent, name, position, yaw, solid, Vector3.one * scale);
+
+        private static GameObject Prop(Transform parent, string name, Vector3 position, float yaw, bool solid, Vector3 scale)
         {
+            var info = PropCalled(name);
+            var turn = Quaternion.Euler(0f, yaw, 0f);
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            go.transform.localScale = Vector3.one * scale;
+            go.transform.SetPositionAndRotation(position + turn * Vector3.Scale(info.Pivot, scale), turn);
+            go.transform.localScale = scale;
             var mesh = PropMesh(name);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = PropMaterialFor(mesh);
             if (solid)
             {
-                var shape = CollisionMeshFor(mesh);              // high-detail sets collide with their low-poly twin
-                if (shape == null) shape = mesh;
                 if (BoxShaped.Contains(name))
                 {
                     var box = go.AddComponent<BoxCollider>();
-                    box.center = shape.bounds.center;
-                    box.size = shape.bounds.size;
+                    box.center = info.Box.center;
+                    box.size = info.Box.size;
                 }
-                else go.AddComponent<MeshCollider>().sharedMesh = shape;
+                else
+                {
+                    var shape = CollisionMeshFor(mesh);
+                    if (shape == null)
+                        throw new System.ArgumentException($"{name} has no collision shape: add it to ArtSource/Scripts/collision_used.json and run props_glb.py, or to BoxShaped.");
+                    go.AddComponent<MeshCollider>().sharedMesh = shape;
+                }
             }
             var flags = StaticEditorFlags.OccludeeStatic;
             if (BatchesStatically(mesh)) flags |= StaticEditorFlags.BatchingStatic;

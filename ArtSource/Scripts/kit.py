@@ -25,9 +25,9 @@ def palette():
     return img
 
 def material():
-    m = bpy.data.materials.get("M_Characters")
+    m = bpy.data.materials.get("Palette_Character_A")
     if m: return m
-    m = bpy.data.materials.new("M_Characters"); m.use_nodes = True; nt = m.node_tree
+    m = bpy.data.materials.new("Palette_Character_A"); m.use_nodes = True; nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .75
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = palette(); t.interpolation = 'Closest'
     nt.links.new(t.outputs['Color'], b.inputs['Base Color'])

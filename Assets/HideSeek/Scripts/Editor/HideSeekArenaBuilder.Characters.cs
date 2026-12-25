@@ -84,8 +84,8 @@ namespace Game.HideSeek.EditorTools
             Set(view, "_melee", player.GetComponent<MeleeAttack>());
             Set(view, "_interactor", player.GetComponent<PlayerInteractor>());
             Set(view, "_body", body.GetComponent<CharacterModel>());
-            Set(view, "_hiderArms", AddModel(arms.transform, "CHR_Hider", controller));
-            Set(view, "_seekerArms", AddModel(arms.transform, "CHR_Seeker", controller));
+            Set(view, "_hiderArms", AddModel(arms.transform, "Character_Hider_01", controller));
+            Set(view, "_seekerArms", AddModel(arms.transform, "Character_Seeker_01", controller));
         }
 
         private static GameObject CharacterPrefab()
@@ -97,10 +97,10 @@ namespace Game.HideSeek.EditorTools
             var root = new GameObject("PF_Character") { layer = PlayerLayer };
             var model = root.AddComponent<CharacterModel>();
             Set(model, "_channel", AssetDatabase.LoadAssetAtPath<MatchEventChannel>(ChannelPath));
-            Set(model, "_hider", AddModel(root.transform, "CHR_Hider", controller));
-            Set(model, "_seeker", AddModel(root.transform, "CHR_Seeker", controller));
+            Set(model, "_hider", AddModel(root.transform, "Character_Hider_01", controller));
+            Set(model, "_seeker", AddModel(root.transform, "Character_Seeker_01", controller));
             SetInt(model, "_groundMask", LevelMask);
-            model.transform.Find("CHR_Seeker").gameObject.SetActive(false);
+            model.transform.Find("Character_Seeker_01").gameObject.SetActive(false);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, CharacterPrefabPath);
             Object.DestroyImmediate(root);
@@ -109,7 +109,7 @@ namespace Game.HideSeek.EditorTools
 
         private static Animator AddModel(Transform parent, string name, RuntimeAnimatorController controller)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}/Models/Characters/{name}.fbx");
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropGlbImporter.Folder}/Character/{name}.fbx");
             var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
             foreach (var child in go.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = PlayerLayer;
             var animator = go.GetComponent<Animator>();

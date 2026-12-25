@@ -15,8 +15,8 @@ namespace Game.HideSeek.EditorTools
     {
         private const string FeedbackRoot = Root + "/Feedback";
         private const string FeedbackProfilePath = FeedbackRoot + "/FeedbackProfile.asset";
-        private const string BurstMaterialPath = FeedbackRoot + "/M_CatchBurst.mat";
-        private const string CharacterMaterialPath = Root + "/Art/Materials/M_Characters.mat";
+        private const string BurstMaterialPath = FeedbackRoot + "/Burst_Catch_A.mat";
+        private const string CharacterMaterialPath = Root + "/Art/Materials/Palette_Character_A.mat";
         private const string FeedbackObject = "Feedback";
         private const string FeedbackCanvas = "Canvas_Feedback";
 

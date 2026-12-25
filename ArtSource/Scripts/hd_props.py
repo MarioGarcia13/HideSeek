@@ -1357,6 +1357,7 @@ def main(which, report_only=False):
 
 
 if __name__ == "__main__":
+    sys.exit("Run props_glb.py instead: this script on its own writes the old one-FBX-per-set files. It is still used by props_glb.py.")
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["street"]
     NOBAKE = "--nobake" in argv
     main(argv[0], "--report" in argv)

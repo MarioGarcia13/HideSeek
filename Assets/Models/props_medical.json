@@ -1,0 +1,452 @@
+[
+ {
+  "key": "DentalChair",
+  "name": "Chair_Dental_01",
+  "set": "Medical",
+  "large": true,
+  "triangles": 4852,
+  "budget": 6000,
+  "size": [
+   1.4291,
+   2.1024,
+   1.98
+  ],
+  "pivot": [
+   -0.035439491271972656,
+   0.07345840334892273,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "ChairCollision_Dental_01",
+  "boxMin": [
+   -0.7145605087280273,
+   -1.0519388616085052,
+   -0.0035000001080334187
+  ],
+  "boxMax": [
+   0.6157503724098206,
+   1.0462906658649445,
+   1.972725749015808
+  ]
+ },
+ {
+  "key": "ExamTable",
+  "name": "Table_Exam_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 785,
+  "budget": 800,
+  "size": [
+   0.7,
+   1.7988,
+   0.9058
+  ],
+  "pivot": [
+   0.0,
+   0.055927813053131104,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "TableCollision_Exam_01",
+  "boxMin": [
+   -0.3499999940395355,
+   -0.8259277939796448,
+   0.0
+  ],
+  "boxMax": [
+   0.3499999940395355,
+   0.8969355225563049,
+   0.9033240675926208
+  ]
+ },
+ {
+  "key": "ChiroTable",
+  "name": "Table_Chiro_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 783,
+  "budget": 800,
+  "size": [
+   0.96,
+   1.835,
+   0.6
+  ],
+  "pivot": [
+   0.0,
+   0.04249998927116394,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "TableCollision_Chiro_01",
+  "boxMin": [
+   -0.48000001907348633,
+   -0.9174999892711639,
+   0.0
+  ],
+  "boxMax": [
+   0.48000001907348633,
+   0.9174999892711639,
+   0.6000000238418579
+  ]
+ },
+ {
+  "key": "SurgeryTable",
+  "name": "Table_Surgery_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 788,
+  "budget": 800,
+  "size": [
+   1.25,
+   2.0,
+   0.98
+  ],
+  "pivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "leftOut": 8,
+  "collision": "TableCollision_Surgery_01",
+  "boxMin": [
+   -0.625,
+   -1.0,
+   0.0
+  ],
+  "boxMax": [
+   0.625,
+   1.0,
+   0.9800000190734863
+  ]
+ },
+ {
+  "key": "SurgeryLamp",
+  "name": "Lamp_Surgery_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 794,
+  "budget": 800,
+  "size": [
+   1.4426,
+   0.7926,
+   0.83
+  ],
+  "pivot": [
+   0.025000005960464478,
+   0.09999999403953552,
+   -0.8299999833106995
+  ],
+  "leftOut": 0,
+  "collision": "",
+  "boxMin": [
+   -0.710316926240921,
+   -0.4000000059604645,
+   0.09799998998641968
+  ],
+  "boxMax": [
+   0.710316926240921,
+   0.4000000059604645,
+   0.8299999833106995
+  ]
+ },
+ {
+  "key": "IVStand",
+  "name": "Stand_Medical_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 763,
+  "budget": 800,
+  "size": [
+   0.5633,
+   0.57,
+   1.9
+  ],
+  "pivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "",
+  "boxMin": [
+   -0.2628602087497711,
+   -0.26302605867385864,
+   0.012118641287088394
+  ],
+  "boxMax": [
+   0.2628602087497711,
+   0.26302605867385864,
+   1.9015998840332031
+  ]
+ },
+ {
+  "key": "HospitalBed",
+  "name": "Bed_Hospital_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 748,
+  "budget": 800,
+  "size": [
+   0.9631,
+   2.0597,
+   1.0777
+  ],
+  "pivot": [
+   0.005955755710601807,
+   -0.012141823768615723,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "BedCollision_Hospital_01",
+  "boxMin": [
+   -0.48154422640800476,
+   -1.0028581619262695,
+   0.0
+  ],
+  "boxMax": [
+   0.46963271498680115,
+   1.027141809463501,
+   1.0499999523162842
+  ]
+ },
+ {
+  "key": "MedCabinet",
+  "name": "Cabinet_Medical_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 791,
+  "budget": 800,
+  "size": [
+   1.04,
+   0.5,
+   1.935
+  ],
+  "pivot": [
+   0.0,
+   -0.01999998837709427,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "",
+  "boxMin": [
+   -0.5,
+   -0.2499999925494194,
+   0.0
+  ],
+  "boxMax": [
+   0.5,
+   0.22999998182058334,
+   1.899999976158142
+  ]
+ },
+ {
+  "key": "SinkCounter",
+  "name": "Sink_Medical_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 798,
+  "budget": 800,
+  "size": [
+   1.86,
+   0.68,
+   2.15
+  ],
+  "pivot": [
+   0.0,
+   0.010000020265579224,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "SinkCollision_Medical_01",
+  "boxMin": [
+   -0.9300000071525574,
+   -0.3400000035762787,
+   0.0
+  ],
+  "boxMax": [
+   0.9300000071525574,
+   0.3400000035762787,
+   2.1500000953674316
+  ]
+ },
+ {
+  "key": "XrayScreen",
+  "name": "Screen_Xray_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 790,
+  "budget": 800,
+  "size": [
+   1.1,
+   0.088,
+   0.7
+  ],
+  "pivot": [
+   0.0,
+   -0.04399999976158142,
+   0.0
+  ],
+  "leftOut": 1,
+  "collision": "",
+  "boxMin": [
+   -0.550000011920929,
+   -0.04100000113248825,
+   0.0
+  ],
+  "boxMax": [
+   0.550000011920929,
+   0.04399999976158142,
+   0.699999988079071
+  ]
+ },
+ {
+  "key": "Skeleton",
+  "name": "Display_Skeleton_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 794,
+  "budget": 800,
+  "size": [
+   0.56,
+   0.48,
+   1.76
+  ],
+  "pivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "leftOut": 20,
+  "collision": "",
+  "boxMin": [
+   -0.2800000011920929,
+   -0.23999999463558197,
+   0.0
+  ],
+  "boxMax": [
+   0.2800000011920929,
+   0.23999999463558197,
+   1.7531479597091675
+  ]
+ },
+ {
+  "key": "BigTooth",
+  "name": "Display_Tooth_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 796,
+  "budget": 800,
+  "size": [
+   0.8239,
+   0.8279,
+   1.35
+  ],
+  "pivot": [
+   0.0,
+   -0.002035096287727356,
+   0.0
+  ],
+  "leftOut": 2,
+  "collision": "DisplayCollision_Tooth_01",
+  "boxMin": [
+   -0.4040963351726532,
+   -0.4179648905992508,
+   0.0
+  ],
+  "boxMax": [
+   0.4040963351726532,
+   0.4220350831747055,
+   1.2999999523162842
+  ]
+ },
+ {
+  "key": "EyeChart",
+  "name": "Sign_Eyechart_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 790,
+  "budget": 800,
+  "size": [
+   0.62,
+   0.052,
+   0.95
+  ],
+  "pivot": [
+   0.0,
+   -0.026000000536441803,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "",
+  "boxMin": [
+   -0.3100000023841858,
+   -0.026000000536441803,
+   0.0
+  ],
+  "boxMax": [
+   0.3100000023841858,
+   0.026000000536441803,
+   0.949999988079071
+  ]
+ },
+ {
+  "key": "Braces",
+  "name": "Sign_Braces_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 782,
+  "budget": 800,
+  "size": [
+   1.1,
+   0.097,
+   0.6
+  ],
+  "pivot": [
+   0.0,
+   -0.048500001430511475,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "",
+  "boxMin": [
+   -0.550000011920929,
+   -0.04749999940395355,
+   0.0
+  ],
+  "boxMax": [
+   0.550000011920929,
+   0.048500001430511475,
+   0.6000000238418579
+  ]
+ },
+ {
+  "key": "ScreenDivider",
+  "name": "Screen_Divider_01",
+  "set": "Medical",
+  "large": false,
+  "triangles": 778,
+  "budget": 800,
+  "size": [
+   1.84,
+   0.36,
+   1.79
+  ],
+  "pivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "leftOut": 0,
+  "collision": "ScreenCollision_Divider_01",
+  "boxMin": [
+   -0.9200000166893005,
+   -0.18000000715255737,
+   0.0
+  ],
+  "boxMax": [
+   0.9200000166893005,
+   0.18000000715255737,
+   1.7899999618530273
+  ]
+ }
+]

@@ -74,10 +74,10 @@ namespace Game.HideSeek.EditorTools
                         if (sibling.name == "Potty" && (prop == null || (sibling.position - hinged.transform.position).sqrMagnitude
                                 < (prop.position - hinged.transform.position).sqrMagnitude)) prop = sibling;
                     if (prop == null) continue;
-                    hinged.transform.SetPositionAndRotation(prop.TransformPoint(PottyHinge), prop.rotation);
+                    hinged.transform.SetPositionAndRotation(prop.TransformPoint(PottyHinge - PropPivot("Potty")), prop.rotation);
                     OpenOutwards(hinged);
                     var spot = hinged.transform.parent.Find("Spot_Potty_" + hinged.name.Substring("Potty_Door_".Length));
-                    if (spot != null) spot.position = prop.TransformPoint(PottySpot);
+                    if (spot != null) spot.position = prop.TransformPoint(PottySpot - PropPivot("Potty"));
                     toilets++;
                 }
             }

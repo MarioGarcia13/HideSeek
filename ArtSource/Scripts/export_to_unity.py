@@ -1,7 +1,8 @@
 """Export the model in the open .blend file to Unity.
 
 Run it in Blender's Scripting tab with the .blend saved under ArtSource/<Category>/.
-Writes Assets/HideSeek/Art/Models/<Category>/<same name>.fbx.
+Writes Assets/Models/<Category>/<Category_Theme_NN>.fbx, named like the .blend. For rigged models only: map props are
+GLB files, written by props_glb.py.
 Files in ArtSource/Animations are different: every action in them is exported, with
 the skeleton but no mesh, to Assets/HideSeek/Art/Animations.
 Anything in the "_Preview" collection (lights, camera, floor) is left out.
@@ -28,7 +29,7 @@ def export_to_unity():
     source, category = os.path.split(folder)
     animations = category == "Animations"
     art = os.path.join(os.path.dirname(source), "Assets", "HideSeek", "Art")
-    target = os.path.join(art, category) if animations else os.path.join(art, "Models", category)
+    target = os.path.join(art, category) if animations else os.path.join(os.path.dirname(source), "Assets", "Models", name.split("_")[0])
     assert os.path.isdir(target), f"No such Unity folder: {target}"
 
     if bpy.context.object and bpy.context.object.mode != 'OBJECT':

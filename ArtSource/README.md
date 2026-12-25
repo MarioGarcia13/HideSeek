@@ -1,6 +1,6 @@
 # Hide and Seek: 3D model files
 
-Blender files live here. Only finished exports go into Unity's `Assets` folder, so Unity never tries to import works in progress.
+Blender files live here. The rules every model follows are Mario's, in `D:\ClaudeData\ART_RULES.md`; they win over anything older in this file. Only finished exports go into Unity's `Assets` folder, so Unity never tries to import works in progress.
 
 | What | Where |
 |---|---|
@@ -9,7 +9,7 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 | Reference pictures | `ArtSource/References` |
 | Preview renders | `ArtSource/Previews` |
 | Blender scripts | `ArtSource/Scripts` |
-| Exported models (`.fbx`) | `Assets/HideSeek/Art/Models/` + the same category |
+| Exported models | `Assets/Models/<Category>/<Category_Theme_NN>`: `.glb` for props, `.fbx` for the rigged characters |
 | Exported animations, animator | `Assets/HideSeek/Art/Animations` |
 | Textures | `Assets/HideSeek/Art/Textures` |
 | Unity materials | `Assets/HideSeek/Art/Materials` |
@@ -31,44 +31,57 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 
 | Prefix | For | Example |
 |---|---|---|
-| `CHR_` | Characters | `CHR_Hider.blend` and `CHR_Hider.fbx` |
-| `PRP_` | Props | `PRP_Crate_Large.fbx` |
-| `ENV_` | Environment | `ENV_Door_Front.fbx`, `ENV_MapBoxes.asset` |
+| `Category_Theme_NN` | Every model: file, object and mesh | `Chair_Dental_01.glb`, `Character_Hider_01.fbx` |
+| `<Category>Collision_<Theme>_NN` | The invisible low-poly shape a prop collides with | `ChairCollision_Dental_01.glb` |
+| `ENV_` | Generated level geometry, made inside Unity and never exported | `ENV_MapBoxes.asset` |
 | `ANM_` | Animations | `ANM_Characters.blend` |
 | `PF_` | Prefabs | `PF_Character.prefab` |
 | `T_` | Textures | `T_Crate_Large_BaseColor.png` |
 | `UI_` | Menu pieces | `UI_Button.png` |
 | `MAP_` | Map pictures for the menu | `MAP_MedicalPlaza.png` |
-| `M_` | Materials | `M_Wood.mat` |
+| `Material_Theme_Letter` | Materials | `Toon_Street_A.mat`, `Brick_Plaza_A.mat` |
 | `ST_` | Toon look profiles, one per model | `ST_Hider.asset` |
 
 ## Rules
 
-- One model (or one matching set) per `.blend` file.
+- One matching set per `.blend` file, one object per exported file.
 - Real-world size: 1 Blender unit = 1 metre = 1 Unity unit.
-- Origin at the bottom centre, so models sit on the floor. Doors and hatches have it at the hinge.
-- Apply scale and rotation before exporting.
+- Origin at the bottom centre, resting on Z = 0. No exceptions for props: gates, wall pieces and ceiling lamps too. The map code still places them by the hinge, the wall or the ceiling; `PropInfo.Pivot` in `HideSeekArenaBuilder.PropCatalog.cs` converts.
+- Apply location, rotation and scale before exporting.
+- Small props (under 3 m³ and under 8 m long) have at most 800 triangles, wall and floor modules at most 600. Large props keep the budgets in the Style Bible below.
+- One material per object.
+- Every exported file passes `D:\ClaudeData\check_model.py`: run `Scripts/check_glb.py`, which opens all of them again and runs it.
 - Don't make `_v2` or `_final` copies. Blender keeps the previous save as `.blend1`.
-- Existing game objects are swapped only after Mario approves the model.
 
 ## Exporting to Unity
 
-1. Save the `.blend` file in its category folder.
-2. In Blender's Scripting tab, open `ArtSource/Scripts/export_to_unity.py` and click Run. It writes the FBX to the matching Unity folder.
-3. In Unity's import settings:
-   - **Characters:** tick **Bake Axis Conversion** and **Preserve Hierarchy**, and set Rig > Animation Type to Generic.
-   - **Props:** leave **Bake Axis Conversion** off, tick **Read/Write**, and set Materials and Animation to none. Without Read/Write, players walk through the prop in a built game.
+**Props (GLB).** `Scripts/props_glb.py` builds, bakes and exports a whole set; nothing is done by hand:
 
-Models face Blender's front view (-Y). The script turns them so they face forward in Unity. Lights, camera and floor live in a `_Preview` collection and aren't exported.
+```
+blender.exe -b --factory-startup --python ArtSource/Scripts/props_glb.py -- medical
+blender.exe -b --factory-startup --python ArtSource/Scripts/check_glb.py
+```
 
-**GLB files** (static props and environments made from 2026-12-24 on): Unity reads them through the glTFast package (`com.unity.cloud.gltfast` 6.14.1). Export from Blender with "Selected Objects" on and copy the file in; no import settings are needed. 1 metre stays 1 metre, and Blender's front (-Y) faces forward (+Z) in Unity. Two things the FBX import does that GLB does not: it adds the smoothed normals the toon shader reads from UV7, and it uses the game's toon materials. A GLB arrives with its own PBR material instead.
+(also `office`, `outdoor`, `street`; `--report` only prints the triangle counts, `--nobake` keeps the baked maps.) The two large sets take the longest, because of their 4096 maps. It writes:
+- `Assets/Models/<Category>/<Name>.glb`, with the palette material (`Palette_<Set>_A`) and picture inside;
+- `Assets/Models/Collision/*.glb`, for the props listed in `Scripts/collision_used.json` (the others collide with a box);
+- `Assets/Models/props_<set>.json`: key, name, set, triangles, size, origin and collision box of every prop. Unity reads it;
+- `Textures/T_<Set>_Normal.png` and `T_<Set>_Mask.png`, `Props/Props_<Set>.blend` and two preview sheets.
+
+After adding a new file, run Tools > Hide and Seek > Set Up Prop Models once. It hands the GLB to `PropGlbImporter`, which reads it with glTFast (`com.unity.cloud.gltfast` 6.14.1) and adds the smoothed normals for the toon outline and the Mesh LODs. It also corrects the tangents: glTFast 6.14.1 mirrors them along the wrong axis, which would light the baked detail wrongly.
+
+Names are in `Scripts/prop_names.py`. Map code uses the short key (`DentalChair`), and placed objects keep it as their name.
+
+**Characters (FBX).** `Scripts/hd.py` exports them through `export_to_unity.py` to `Assets/Models/Character`. In Unity: tick **Bake Axis Conversion** and **Preserve Hierarchy**, Rig > Animation Type Generic. The script turns them so they face forward in Unity. Lights, camera and floor live in a `_Preview` collection and aren't exported.
+
+Blender's front (-Y) faces forward (+Z) in Unity, and 1 metre stays 1 metre.
 
 Don't use Humanoid for these characters. It was tried, and it bent the feet away from the Blender poses.
 
 ## Characters
 
 - About 1.8 m tall, like the player's box in the game. Keep every character close to that so hiding stays fair.
-- Colours come from one shared picture, `T_Characters_Palette.png`, and one material, `M_Characters`.
+- Colours come from one shared picture, `T_Characters_Palette.png`, and one material, `Palette_Character_A`.
 - Both have exactly the same skeleton, so they share one set of animations. Keep bone names, positions and parents the same in any new character. The exporter names the skeleton `Rig` in every FBX for this reason.
 - `PF_Character` holds both models. `CharacterModel.cs` shows the one for the player's role and picks the animation from how they move.
 
@@ -80,30 +93,27 @@ To change one: pick the action in Blender's Action Editor, edit, save, run `expo
 
 ## Props
 
-- Four sets, one `.blend` and one FBX each. Every object inside is its own mesh, named `PRP_Thing`.
-- All props use one palette picture, `T_Props_Palette.png`, and one material, `M_Props`.
-- Wall pieces (pictures, whiteboard, X-ray screen, eye chart) have their origin at the back. The surgery lamp's origin is at the ceiling.
-- `props.py` and `pb.py` in `ArtSource/Scripts` are the scripts that modelled them (they run after `kit.py`). Running them again overwrites the three `.blend` files, including changes made by hand. `PRP_Outdoor`, `PRP_Office` and `PRP_Medical` are now built by `hd_props.py -- outdoor`, `-- office` and `-- medical`: running `pb.py` would put the low-poly sets back in their place.
-- `street.py` modelled `PRP_Street` (it borrows the helpers from `kit.py` and the top of `props.py`). Run it headless: `blender.exe -b --factory-startup --python ArtSource/Scripts/street.py`. It overwrites `PRP_Street.blend`, the FBX and the preview. **Since the high detail pass, use `hd_props.py -- street` instead:** running `street.py` on its own would put the low-poly set back over the detailed one.
+- Four sets, one `.blend` and one detail atlas each; one GLB per prop.
+- All props use one palette picture, `T_Props_Palette.png`.
+- `props.py`, `street.py` (shapes) and `hd_props.py` (details, surfaces, baking) are used by `props_glb.py`. Don't run them on their own any more: they would write the old set files.
 - Colours added to the palette for the street set: sand, sign green, paper, bronze (two shades), light gold, navy, rust, concrete, lens grey, brick. The old cells did not move.
 - The traffic light's arm points to the viewer's right; the map builder mirrors it so the arm reaches over the lane from the right-hand kerb.
 
 ## Toon look
 
 Models are being moved one at a time to the `HideSeek/Toon` shader: two tones with cool shadows, a soft shading inside the lit side, a thin outline in a darker shade of the colour under it, and a rim that only shows in sunlight. Each styled character has:
-- its imported material remapped to a toon material (`M_CharactersToon` for characters), so every copy in every scene changes at once;
+- its imported material remapped to a toon material (`Toon_Character_A` for characters), so every copy in every scene changes at once;
 - a profile `ST_<Model>.asset` in `Art/Styles` with all its values (edit it while the game runs and the model updates);
 - a `ToonModel` component on its copies that puts the profile on with a MaterialPropertyBlock;
 - smoothed normals baked into UV channel 7 at import (`ToonModelImport`), so the outline has no gaps at hard edges.
 
 Prop sets work differently, because a map places hundreds of copies and they must stay batched (a property block takes a renderer out of the SRP Batcher). A styled set:
-- is drawn with the shared `M_PropsToon` material instead of `M_Props`; `HideSeekArenaBuilder.ToonPropSets` lists the sets, and the map builders pick the material from it;
-- shares one profile, `ST_Props`, which writes its values onto `M_PropsToon` whenever it changes (its Styled Materials list);
+- is drawn with its own toon material (`Toon_Street_A`, `Toon_Outdoor_A`, `Toon_Office_A`, `Toon_Medical_A`), listed in `HideSeekArenaBuilder.DetailPropSets` with its profile, which writes its values onto it;
 - gets the same smoothed-normal bake.
 
 Outlines are drawn by a Render Objects feature named "HideSeek Toon Outlines" on `PC_Renderer` and `Mobile_Renderer` (pass tag `HideSeekOutline`), all in one list after the opaques. Don't move the outline back into the opaque list: each object would switch shaders twice and batching stops (with the 406 street props, SetPass calls went from 150 to 661).
 
-To add the next character: add it to `ToonModelImport.Models` and `HideSeekArenaBuilder.ToonModels`, and make its `ST_` profile. To add a prop set: add its FBX to `ToonModelImport.Models` and its name to `ToonPropSets`. Then run Tools > Hide and Seek > Apply Toon Look, and Apply Toon Look In Open Scene on each map.
+To add the next character: add it to `ToonModelImport.Models` and `HideSeekArenaBuilder.ToonModels`, and make its `ST_` profile. To add a prop set: add it to `SETS` in `hd_props.py`, `prop_names.py` and `DetailPropSets`. Then run Tools > Hide and Seek > Apply Toon Look, and Apply Toon Look In Open Scene on each map.
 
 Glow: a palette cell glows when its alpha is below 1, scaled by the profile's Glow value. Characters: `GLOW` in `kit.py` (only `lamp`, the Seeker's head torch). Props: `PGLOW` in `props.py` (only `lamp`, the street light glass). Everything else in both palettes is opaque.
 
@@ -138,20 +148,9 @@ blender.exe -b --factory-startup --python ArtSource/Scripts/hd.py -- hider
 
 Add `--report` after the name to build and print the counts without baking or writing anything. Each model's settings (fabric patterns, roughness, budget) are in `SPEC` in `hd.py`.
 
-It overwrites `Characters/CHR_<Name>.blend`, the FBX, `Textures/T_<Name>_Normal.png` and `T_<Name>_Mask.png`, and the previews `Previews/CHR_<Name>_HD.png` and `_HD_Back.png`. It reads the shared palette and never writes it (Blender saves the glowing lamp cell as opaque black, which turns off the Seeker's torch). In Unity, list the FBX in `ToonModelImport.HighDetailModels` and put the two maps on the model's `ST_` profile (Surface detail).
+It overwrites `Characters/Character_<Name>_01.blend`, the FBX, `Textures/T_<Name>_Normal.png` and `T_<Name>_Mask.png`, and the previews `Previews/Character_<Name>_01_HD.png` and `_HD_Back.png`. It reads the shared palette and never writes it (Blender saves the glowing lamp cell as opaque black, which turns off the Seeker's torch). In Unity, list the FBX in `ToonModelImport.HighDetailModels` and put the two maps on the model's `ST_` profile (Surface detail).
 
-Prop sets go through `Scripts/hd_props.py`, which rebuilds the set from its own script (`street.py`, `props.py` for the outdoor, office and medical sets) with finer geometry and each prop's secondary details (`EXTRAS`), bakes one atlas for the whole set and exports (about 7 minutes):
-
-```
-blender.exe -b --factory-startup --python ArtSource/Scripts/hd_props.py -- street
-blender.exe -b --factory-startup --python ArtSource/Scripts/hd_props.py -- outdoor
-blender.exe -b --factory-startup --python ArtSource/Scripts/hd_props.py -- office
-blender.exe -b --factory-startup --python ArtSource/Scripts/hd_props.py -- medical
-```
-
-Add `--report` to print counts and budgets without writing anything, or `--nobake` to write the meshes and FBX but keep the maps already baked (a quick way to check Unity's LODs; run once more without it before committing).
-
-The sets are listed in `SETS` in `hd_props.py`. A run overwrites `Props/PRP_<Set>.blend`, the FBX, `Textures/T_<Set>_Normal.png` and `T_<Set>_Mask.png` (4096; 2048 for the office and medical sets, `TEX_SIZES`) and `Previews/PRP_<Set>_HD.png`. It also writes `Props/PRP_<Set>_Collision.blend` and `PRP_<Set>_Collision.fbx`: the low-poly props exactly as the set's own script makes them, named `PRP_<Name>_Collision`. The game collides with those, so collisions and physics cost stay what they were. In Unity each set has its own material and profile (`M_StreetToon` and `ST_Street`, `M_OutdoorToon` and `ST_Outdoor`, `M_OfficeToon` and `ST_Office`, `M_MedicalToon` and `ST_Medical`), listed in `DetailPropSets` in `HideSeekArenaBuilder.Toon.cs`; Tools > Hide and Seek > Apply Toon Look In Open Scene moves a map's props and colliders over.
+Prop sets go through `Scripts/props_glb.py` (see Exporting to Unity). It takes the shapes, details (`EXTRAS`) and surfaces from `hd_props.py`.
 
 ### Written Style Bible
 
@@ -183,12 +182,18 @@ The sets are listed in `SETS` in `hd_props.py`. A run overwrites `Props/PRP_<Set
 | Character | 16,000 | 8,500 | 4,300 |
 | Huge prop, longest side 8 m or more (tank, the 12 m fountain) | 12,000 | 6,000 | 3,000 |
 | Large prop (car, gazebo, bus stop) | 6,000 | 3,000 | 1,500 |
-| Medium prop (bench, desk, bed, sign post) | 2,000 | 1,000 | 500 |
-| Small prop (litter, cup, sign plate) | 600 | 300 | none |
+| Small prop: under 3 m³ and under 8 m long, landmarks included | 800 | about half | about a quarter |
+| Litter and other things under 60 cm | 400 | about half | none |
 
 Unity cannot thin out small closed parts (laces, straps, zips), so on a model with many of them LOD2 lands nearer 28% than 25% and its budget binds first. `SPEC["budget"]` then holds LOD0 lower until LOD2 fits (Seeker: 15,100).
 
 **Fairness.** After a model changes, its brightness in sun, shade and indoors stays within 3% of the look it replaces (measured on the character's own pixels from four sides). It matters most for Hiders, whose visibility decides the game. To tell shading from shape, measure the new mesh with the old settings too: new dark parts (straps, laces) lower the average on their own.
+
+**Small props at 800 triangles** (`props_glb.py`, 2026-12-24; this replaces the medium, small and landmark tiers and the bevel and side counts below for them):
+- Every part is priced at nine levels of detail, and the triangles go where they remove the most visible error. Matching parts (four legs, 85 books) always share a level. What cannot be afforded is left out, smallest first; a detail in its own colour counts three times, and faces are never dropped.
+- Faces nobody can see are deleted: undersides on the floor, and faces buried in another part or pressed against one (tried at points every 3 cm; never on foliage, rocks or paper).
+- Edges that stay square in the mesh are rounded in the baked normal map and painted lighter in the mask.
+- Edges flatter than 75° are smooth-shaded, so 8 to 12 sides still read as round.
 
 **Props** (`hd_props.py`, locked with `PRP_Street`). The same rules, made for hard goods seen from further off:
 - Shape: every box bevelled at 22% of its smallest side, at least 4 mm and never rounder than 3 cm (3 segments from 5 cm, 2 from 2 cm, 1 below). Every cylinder, disc and plate gets a rounded rim the same way. Round parts get one edge every 3 cm, at least 8 sides under 3 cm radius, 12 under 8 cm and 16 above, at most 3 times the old count. Shapes that are octagons on purpose (gazebo, stop sign) keep 8 sides with rounded corners. Foliage, rocks and crumpled paper are lumpy (smooth noise along the normal, 1 to 11 cm), so their outline never reads as a perfect ellipsoid. Big crowns get a second, smaller set of lumps, pines get nine drooping boughs round every skirt, and crumpled paper and bags fold along sharp ridges instead of bulging.
@@ -203,14 +208,16 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 - A prop built from many separate parts (the bookshelf's 85 books, the skeleton's 40 bones: `PACKED`) gets the large tier like a landmark. The books round only their spine edges.
 - Where a box stands in for a curved or lettered shape, the extra redraws it and `SKIP` drops the box: curved ribs on the skeleton and the X-ray film, a real E on the eye chart, a round arch wire on the braces sign, a smile on the big tooth.
 - Texel density: one 4096 atlas for the whole set, at one density everywhere (`PRP_Street`: 112 px/m median, 80% between 107 and 116; `PRP_Outdoor`: 108, 80% between 99 and 111). A smaller set gets a smaller atlas at a similar or higher density: `PRP_Office` uses 2048 at 143 px/m (80% between 138 and 144); its props are seen from closer, indoors. `PRP_Medical` uses 2048 at 175 px/m (80% between 165 and 179). Faces nobody can see (undersides on the ground, faces buried inside or pressed against another part) get no space.
-- Collisions: the low-poly twin (`PRP_<Set>_Collision`), never the detailed mesh.
+- Collisions: a box or the low-poly shape in `Assets/Models/Collision`, never the visible mesh. The shapes did not change with the 800-triangle pass.
 - LODs: props with Mesh LODs are not marked Batching Static. Static batching merges copies at full detail, so Unity never switches their LOD. The SRP Batcher still draws them together, and frame time measured the same. Leave the LOD threshold at Unity's 1 pixel: pushed further, thin parts (the gazebo's railing) vanish up close, which also changes who can see whom.
-- Look: one material per set (`M_StreetToon`, `M_OutdoorToon`, `M_OfficeToon`, `M_MedicalToon`), written by its profile (`ST_Street`, `ST_Outdoor`, `ST_Office`, `ST_Medical`, the same values): the prop look of `ST_Props` (colours, light, glow 1.2 on street lights) with the Hider's surface detail values.
+- Look: one material per set (`Toon_Street_A`, `Toon_Outdoor_A`, `Toon_Office_A`, `Toon_Medical_A`), written by its profile (`ST_Street`, `ST_Outdoor`, `ST_Office`, `ST_Medical`, the same values): the prop look of `ST_Props` (colours, light, glow 1.2 on street lights) with the Hider's surface detail values.
 - Maps (model 7): every map piece is Unity's cube scaled to size. Each becomes a rounded box of its own size (Tools > Hide and Seek > Round Map Edges In Open Scene, `HideSeekArenaBuilder.MapDetail.cs`): edges rounded 2.5 cm in metres whatever the scale (25% of the thinnest side at most, plain under 2 mm), two segments with the round's own normals, 16 vertices and 18 triangles a face. The boxes live in `Art/Models/Environment/ENV_MapBoxes.asset`, one sub-mesh per size (`ENV_Box_<x>x<y>x<z>` in mm). The BoxCollider keeps its own size, so collisions do not change. Glass and water keep the plain cube. Map pieces stay Batching Static and have no Mesh LODs: static batching would turn LODs off, and a box has nothing left to thin.
 - Map surfaces: tiling detail maps, not a baked atlas. `Scripts/map_detail.py` (numpy, no Blender: `python ArtSource/Scripts/map_detail.py`) bakes `T_Map<Family>_Normal` and `_Mask` (1024 px over 4 m, 256 px/m for every family) for brick (25 x 8 cm, running bond), plaster, tile (50 cm), wood planks (16 cm, random joints), carpet, concrete (1 m saw cuts), paving (40 x 20 cm), asphalt, grass, gravel, sand, stone (50 x 25 cm), metal, roof shingles (10 cm courses) and hedge, with a preview in `Previews/ENV_MapSurfaces_HD.png`. The shader lays them on in world space (`_DETAIL_WORLD`): from each face's main axis, bricks level on every wall, so courses and joints run on across separate pieces. Doors use object space (the grain moves with the door). Trapdoors use world space, so a closed one matches its floor.
 - Map looks: one profile per family (`ST_Map<Family>`: `ST_World`'s values, the props' surface-detail values, the family's maps), listed in `MapSurfaces` with its materials; Tools > Hide and Seek > Apply Map Surface Detail writes them. Lamps, signs, road lines, the city backdrop and pads stay plain on `ST_World`. Highlights stay off on map surfaces (`ST_World`'s highlight strength 0), so no floor turns glossy.
 - Every mesh drawn with the toon shader needs UV7 (the smoothed normal; zeros mean "use the vertex normal"). Unity's own cube has no UV7, so the shader read whatever the GPU bound there: the old maps were about 6/255 darker on some walls than the shader intended. The rounded boxes carry zeros.
 - Fairness: what matters is how a Hider reads next to and behind props. Prop silhouettes and collisions stay the same, and a Hider's brightness by the props stays within 3%.
+
+The two Progress tables in this file are history: they use the names from before 2026-12-24 (`CHR_Hider` is now `Character_Hider_01`, `PRP_<Set>` is now one GLB per prop).
 
 ### Progress
 
@@ -226,13 +233,16 @@ Unity cannot thin out small closed parts (laces, straps, zips), so on a model wi
 
 ## Models
 
-| Name | Category | Status |
+| Name | Kind | Status |
 |---|---|---|
-| `CHR_Hider` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Hider_Normal` and `T_Hider_Mask`. In the game. |
-| `CHR_Seeker` | Characters | Approved 2026-12-15. High detail pass 2026-12-20 (`hd.py`), with `T_Seeker_Normal` and `T_Seeker_Mask`. In the game. |
-| `ENV_MapBoxes` | Environment | 748 rounded boxes, one per map-piece size, in every map's walls, floors and ground (high detail pass 2026-12-21, `HideSeekArenaBuilder.MapDetail.cs`). Surfaces: `T_Map<Family>_Normal` and `_Mask` (`map_detail.py`) on `ST_Map<Family>`. |
+| `Character_Hider_01`, `Character_Seeker_01` | Rigged FBX | Approved 2026-12-15, high detail pass 2026-12-20, renamed 2026-12-24. In the game. |
 | `ANM_Characters` | Animations | 13 clips: 7 for the body, 6 for first-person hands. In the game. |
-| `PRP_Medical` | Props | 15 objects: dental, exam, chiropractic and surgery tables, surgery lamp, IV stand, hospital bed, cabinet, sink counter, X-ray screen, skeleton, big tooth, eye chart, braces sign, screen divider. In the Medical Plaza map. High detail pass 2026-12-21 (`hd_props.py -- medical`), with `T_Medical_Normal` and `T_Medical_Mask` (2048), `PRP_Medical_Collision`, `M_MedicalToon` and `ST_Medical`. |
-| `PRP_Office` | Props | 23 objects: desks, chairs, sofa, shelves, reception, washroom, lockers, pictures. In the Medical Plaza and Spiral Park maps. High detail pass 2026-12-21 (`hd_props.py -- office`), with `T_Office_Normal` and `T_Office_Mask` (2048), `PRP_Office_Collision`, `M_OfficeToon` and `ST_Office`. |
-| `PRP_Outdoor` | Props | 15 objects: cars, tank, fountain, porta-potty (2.2 m wide since 2026-12-16), trees, hedge, planter, bench, lamp post. In the Medical Plaza and Spiral Park maps. High detail pass 2026-12-21 (`hd_props.py -- outdoor`), with `T_Outdoor_Normal`, `T_Outdoor_Mask` and `PRP_Outdoor_Collision`. |
-| `PRP_Street` | Props | 58 objects: dumpsters, bins, 7 kinds of litter, stop and street signs, traffic and street lights, hydrant, mailbox, bus stop, fences and gates (iron, picket, wood), gazebo, playground, statue, pond pieces, trees, bank furniture and vault door. In the Spiral Park map. High detail pass 2026-12-21 (`hd_props.py`), with `T_Street_Normal`, `T_Street_Mask` and `PRP_Street_Collision`. |
+| 111 props in `Assets/Models` | GLB | Rebuilt to the art pipeline rules 2026-12-24. Names and their old keys: `Scripts/prop_names.py`. Medical 15, Office 23, Outdoor 15, Street 58. |
+| 48 collision shapes in `Assets/Models/Collision` | GLB | Same shapes as before the rebuild, on the new origins. |
+| `ENV_MapBoxes` | Generated in Unity | Rounded boxes, one per map-piece size, 108 triangles each (`HideSeekArenaBuilder.MapDetail.cs`). Never exported. |
+
+### Known exceptions to `check_model.py`
+
+- The two characters: about 15,000 to 16,000 triangles (the 800 limit is for small props), and their middle is 0 to 2 cm off centre, because the origin has to stay between the feet, on the axis they turn around. Their skeleton is called `Rig` in both files, so the animations fit both.
+- 29 large props are over 800 triangles. They pass everything else, and `check_glb.py` holds them to their Style Bible budget.
+- 31 collision shapes sit on their model's origin, not their own centre: one object in the game carries both.

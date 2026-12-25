@@ -273,6 +273,7 @@ def street():
 
 
 if __name__ == "__main__":                       # hd_props.py loads this file for street() alone
+    raise SystemExit("Run props_glb.py -- street instead: this script on its own writes the old one-FBX-per-set files.")
     clean(); P.ALL = []; street()
     col = bpy.data.collections.new("PRP_Street"); bpy.context.scene.collection.children.link(col)
     cols, sp = 9, 6.5

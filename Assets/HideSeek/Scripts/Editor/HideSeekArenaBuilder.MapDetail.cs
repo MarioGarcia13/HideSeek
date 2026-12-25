@@ -26,22 +26,22 @@ namespace Game.HideSeek.EditorTools
         /// <summary>Surface family of each map material; materials not listed keep the plain ST_World look.</summary>
         private static readonly (string family, string textures, ToonProfile.DetailMapping mapping, string[] materials)[] MapSurfaces =
         {
-            ("Brick", "Brick", ToonProfile.DetailMapping.World, new[] { "MP_BrickEast", "MP_BrickWest", "SP_Brick" }),
-            ("Plaster", "Plaster", ToonProfile.DetailMapping.World, new[] { "MP_InsideWall", "MP_Corridor", "MP_Ceiling", "MP_SeekerRoom", "MP_Tunnel", "MP_Perimeter", "HS_HouseWall", "HS_Wall", "HS_SeekerRoom", "HS_Cellar", "HS_Tower", "SP_BankWall", "SP_Perimeter" }),
-            ("Tile", "Tile", ToonProfile.DetailMapping.World, new[] { "MP_Tile", "MP_MintFloor", "MP_SandFloor", "SP_Marble" }),
-            ("Wood", "Wood", ToonProfile.DetailMapping.World, new[] { "MP_WoodFloor", "HS_HouseFloor" }),
-            ("WoodDoor", "Wood", ToonProfile.DetailMapping.Object, new[] { "MP_Door", "MP_PottyDoor", "HS_Door" }),
-            ("Carpet", "Carpet", ToonProfile.DetailMapping.World, new[] { "MP_Carpet", "MP_LawCarpet", "SP_Carpet" }),
-            ("Concrete", "Concrete", ToonProfile.DetailMapping.World, new[] { "MP_Steps", "MP_Ground", "SP_Concrete", "HS_Floor" }),
-            ("Paving", "Paving", ToonProfile.DetailMapping.World, new[] { "MP_Paving", "MP_Terrace", "SP_Paving", "SP_Sidewalk" }),
-            ("Asphalt", "Asphalt", ToonProfile.DetailMapping.World, new[] { "MP_Asphalt", "SP_Asphalt", "SP_Lot" }),
-            ("Grass", "Grass", ToonProfile.DetailMapping.World, new[] { "MP_Grass", "SP_Grass" }),
-            ("Gravel", "Gravel", ToonProfile.DetailMapping.World, new[] { "SP_Gravel" }),
-            ("Sand", "Sand", ToonProfile.DetailMapping.World, new[] { "SP_Sand" }),
-            ("Stone", "Stone", ToonProfile.DetailMapping.World, new[] { "SP_Stone" }),
-            ("Metal", "Metal", ToonProfile.DetailMapping.World, new[] { "MP_Steel", "SP_VaultSteel", "SP_BankTrim" }),
-            ("Roof", "Roof", ToonProfile.DetailMapping.World, new[] { "MP_Roof", "HS_Roof" }),
-            ("Hedge", "Hedge", ToonProfile.DetailMapping.World, new[] { "SP_Hedge" }),
+            ("Brick", "Brick", ToonProfile.DetailMapping.World, new[] { "Brick_Plaza_B", "Brick_Plaza_A", "Brick_Park_A" }),
+            ("Plaster", "Plaster", ToonProfile.DetailMapping.World, new[] { "InsideWall_Plaza_A", "Corridor_Plaza_A", "Ceiling_Plaza_A", "SeekerRoom_Plaza_A", "Tunnel_Plaza_A", "Perimeter_Plaza_A", "HouseWall_Arena_A", "Wall_Arena_A", "SeekerRoom_Arena_A", "Cellar_Arena_A", "Tower_Arena_A", "BankWall_Park_A", "Perimeter_Park_A" }),
+            ("Tile", "Tile", ToonProfile.DetailMapping.World, new[] { "Tile_Plaza_A", "MintFloor_Plaza_A", "SandFloor_Plaza_A", "Marble_Park_A" }),
+            ("Wood", "Wood", ToonProfile.DetailMapping.World, new[] { "WoodFloor_Plaza_A", "HouseFloor_Arena_A" }),
+            ("WoodDoor", "Wood", ToonProfile.DetailMapping.Object, new[] { "Door_Plaza_A", "PottyDoor_Plaza_A", "Door_Arena_A" }),
+            ("Carpet", "Carpet", ToonProfile.DetailMapping.World, new[] { "Carpet_Plaza_A", "LawCarpet_Plaza_A", "Carpet_Park_A" }),
+            ("Concrete", "Concrete", ToonProfile.DetailMapping.World, new[] { "Steps_Plaza_A", "Ground_Plaza_A", "Concrete_Park_A", "Floor_Arena_A" }),
+            ("Paving", "Paving", ToonProfile.DetailMapping.World, new[] { "Paving_Plaza_A", "Terrace_Plaza_A", "Paving_Park_A", "Sidewalk_Park_A" }),
+            ("Asphalt", "Asphalt", ToonProfile.DetailMapping.World, new[] { "Asphalt_Plaza_A", "Asphalt_Park_A", "Lot_Park_A" }),
+            ("Grass", "Grass", ToonProfile.DetailMapping.World, new[] { "Grass_Plaza_A", "Grass_Park_A" }),
+            ("Gravel", "Gravel", ToonProfile.DetailMapping.World, new[] { "Gravel_Park_A" }),
+            ("Sand", "Sand", ToonProfile.DetailMapping.World, new[] { "Sand_Park_A" }),
+            ("Stone", "Stone", ToonProfile.DetailMapping.World, new[] { "Stone_Park_A" }),
+            ("Metal", "Metal", ToonProfile.DetailMapping.World, new[] { "Steel_Plaza_A", "VaultSteel_Park_A", "BankTrim_Park_A" }),
+            ("Roof", "Roof", ToonProfile.DetailMapping.World, new[] { "Roof_Plaza_A", "Roof_Arena_A" }),
+            ("Hedge", "Hedge", ToonProfile.DetailMapping.World, new[] { "Hedge_Park_A" }),
         };
 
         /// <summary>The surface family a map material belongs to, or -1.</summary>

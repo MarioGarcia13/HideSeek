@@ -78,7 +78,7 @@ namespace Game.HideSeek.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             EnsureLayers();
             ConfigureNavMeshAgent();
-            s_props = null;
+            s_catalog = null;
             s_doorNumber = 0;
             Room.Skipped = 0;
 
@@ -117,52 +117,52 @@ namespace Game.HideSeek.EditorTools
 
         private static PlazaMaterials LoadPlazaMaterials()
         {
-            s_doorMaterial = Mat("MP_Door", new Color(0.50f, 0.33f, 0.20f));
-            s_gateMaterial = Mat("MP_Steel", new Color(0.23f, 0.26f, 0.30f));
-            s_glass = SeeThrough("MP_Glass", new Color(0.62f, 0.85f, 0.95f, 0.22f), 0.85f);
-            s_veil = SeeThrough("MP_HiddenSide", new Color(0.45f, 0.75f, 1f, 0.10f), 0f);
-            s_propMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/M_Props.mat");
+            s_doorMaterial = Mat("Door_Plaza_A", new Color(0.50f, 0.33f, 0.20f));
+            s_gateMaterial = Mat("Steel_Plaza_A", new Color(0.23f, 0.26f, 0.30f));
+            s_glass = SeeThrough("Glass_Plaza_A", new Color(0.62f, 0.85f, 0.95f, 0.22f), 0.85f);
+            s_veil = SeeThrough("HiddenSide_Plaza_A", new Color(0.45f, 0.75f, 1f, 0.10f), 0f);
+            s_propMaterial = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Palette_Props_A.mat");
             if (s_propMaterial == null)
             {
                 s_propMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 s_propMaterial.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Art + "/Textures/T_Props_Palette.png"));
                 s_propMaterial.SetFloat("_Smoothness", 0.15f);
-                AssetDatabase.CreateAsset(s_propMaterial, Art + "/Materials/M_Props.mat");
+                AssetDatabase.CreateAsset(s_propMaterial, Art + "/Materials/Palette_Props_A.mat");
             }
-            var lamp = Mat("MP_Lamp", new Color(1f, 0.97f, 0.85f));
+            var lamp = Mat("Lamp_Plaza_A", new Color(1f, 0.97f, 0.85f));
             lamp.EnableKeyword("_EMISSION");
             lamp.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.8f) * 1.4f);
             return new PlazaMaterials
             {
-                Ground = Mat("MP_Ground", new Color(0.66f, 0.65f, 0.62f)),
-                Asphalt = Mat("MP_Asphalt", new Color(0.27f, 0.28f, 0.31f)),
-                Grass = Mat("MP_Grass", new Color(0.42f, 0.62f, 0.32f)),
-                Paving = Mat("MP_Paving", new Color(0.80f, 0.74f, 0.64f)),
-                Line = Mat("MP_Line", new Color(0.95f, 0.93f, 0.85f)),
-                Perimeter = Mat("MP_Perimeter", new Color(0.62f, 0.45f, 0.38f)),
-                BrickWest = Mat("MP_BrickWest", new Color(0.80f, 0.50f, 0.36f)),
-                BrickEast = Mat("MP_BrickEast", new Color(0.40f, 0.58f, 0.66f)),
-                Inside = Mat("MP_InsideWall", new Color(0.92f, 0.90f, 0.84f)),
-                Ceiling = Mat("MP_Ceiling", new Color(0.95f, 0.95f, 0.93f)),
-                Terrace = Mat("MP_Terrace", new Color(0.70f, 0.60f, 0.48f)),
-                Roof = Mat("MP_Roof", new Color(0.36f, 0.38f, 0.42f)),
-                Steps = Mat("MP_Steps", new Color(0.58f, 0.60f, 0.63f)),
-                Corridor = Mat("MP_Corridor", new Color(0.72f, 0.76f, 0.78f)),
-                Tile = Mat("MP_Tile", new Color(0.70f, 0.83f, 0.85f)),
-                Wood = Mat("MP_WoodFloor", new Color(0.68f, 0.50f, 0.34f)),
-                Carpet = Mat("MP_Carpet", new Color(0.48f, 0.55f, 0.70f)),
-                Mint = Mat("MP_MintFloor", new Color(0.62f, 0.82f, 0.72f)),
-                Sand = Mat("MP_SandFloor", new Color(0.85f, 0.76f, 0.60f)),
-                Law = Mat("MP_LawCarpet", new Color(0.45f, 0.22f, 0.24f)),
-                Board = Mat("MP_SignTeal", new Color(0.13f, 0.40f, 0.42f)),
-                RedBoard = Mat("MP_SignRed", new Color(0.65f, 0.16f, 0.15f)),
-                BlueBoard = Mat("MP_SignBlue", new Color(0.12f, 0.45f, 0.75f)),
-                Seeker = Mat("MP_SeekerRoom", new Color(0.62f, 0.20f, 0.18f)),
-                HiderPad = Mat("MP_HiderPad", new Color(0.25f, 0.62f, 0.90f)),
-                Tunnel = Mat("MP_Tunnel", new Color(0.44f, 0.46f, 0.48f)),
-                Water = SeeThrough("MP_Water", new Color(0.35f, 0.70f, 0.90f, 0.65f), 0.9f),
-                City = Mat("MP_City", new Color(0.60f, 0.66f, 0.74f)),
-                PottyDoor = Mat("MP_PottyDoor", new Color(0.55f, 0.75f, 0.92f)),
+                Ground = Mat("Ground_Plaza_A", new Color(0.66f, 0.65f, 0.62f)),
+                Asphalt = Mat("Asphalt_Plaza_A", new Color(0.27f, 0.28f, 0.31f)),
+                Grass = Mat("Grass_Plaza_A", new Color(0.42f, 0.62f, 0.32f)),
+                Paving = Mat("Paving_Plaza_A", new Color(0.80f, 0.74f, 0.64f)),
+                Line = Mat("Line_Plaza_A", new Color(0.95f, 0.93f, 0.85f)),
+                Perimeter = Mat("Perimeter_Plaza_A", new Color(0.62f, 0.45f, 0.38f)),
+                BrickWest = Mat("Brick_Plaza_A", new Color(0.80f, 0.50f, 0.36f)),
+                BrickEast = Mat("Brick_Plaza_B", new Color(0.40f, 0.58f, 0.66f)),
+                Inside = Mat("InsideWall_Plaza_A", new Color(0.92f, 0.90f, 0.84f)),
+                Ceiling = Mat("Ceiling_Plaza_A", new Color(0.95f, 0.95f, 0.93f)),
+                Terrace = Mat("Terrace_Plaza_A", new Color(0.70f, 0.60f, 0.48f)),
+                Roof = Mat("Roof_Plaza_A", new Color(0.36f, 0.38f, 0.42f)),
+                Steps = Mat("Steps_Plaza_A", new Color(0.58f, 0.60f, 0.63f)),
+                Corridor = Mat("Corridor_Plaza_A", new Color(0.72f, 0.76f, 0.78f)),
+                Tile = Mat("Tile_Plaza_A", new Color(0.70f, 0.83f, 0.85f)),
+                Wood = Mat("WoodFloor_Plaza_A", new Color(0.68f, 0.50f, 0.34f)),
+                Carpet = Mat("Carpet_Plaza_A", new Color(0.48f, 0.55f, 0.70f)),
+                Mint = Mat("MintFloor_Plaza_A", new Color(0.62f, 0.82f, 0.72f)),
+                Sand = Mat("SandFloor_Plaza_A", new Color(0.85f, 0.76f, 0.60f)),
+                Law = Mat("LawCarpet_Plaza_A", new Color(0.45f, 0.22f, 0.24f)),
+                Board = Mat("SignTeal_Plaza_A", new Color(0.13f, 0.40f, 0.42f)),
+                RedBoard = Mat("SignRed_Plaza_A", new Color(0.65f, 0.16f, 0.15f)),
+                BlueBoard = Mat("SignBlue_Plaza_A", new Color(0.12f, 0.45f, 0.75f)),
+                Seeker = Mat("SeekerRoom_Plaza_A", new Color(0.62f, 0.20f, 0.18f)),
+                HiderPad = Mat("HiderPad_Plaza_A", new Color(0.25f, 0.62f, 0.90f)),
+                Tunnel = Mat("Tunnel_Plaza_A", new Color(0.44f, 0.46f, 0.48f)),
+                Water = SeeThrough("Water_Plaza_A", new Color(0.35f, 0.70f, 0.90f, 0.65f), 0.9f),
+                City = Mat("City_Plaza_A", new Color(0.60f, 0.66f, 0.74f)),
+                PottyDoor = Mat("PottyDoor_Plaza_A", new Color(0.55f, 0.75f, 0.92f)),
                 Lamp = lamp,
             };
         }

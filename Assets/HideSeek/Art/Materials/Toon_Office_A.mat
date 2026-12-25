@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Toon_Office_A
+  m_Shader: {fileID: 4800000, guid: 6ea46c23eb9861e4a8ef94917235fd33, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _DETAIL_MAPS
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: abba3e71797e884499de43e93415c642, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMaskMap:
+        m_Texture: {fileID: 2800000, guid: 76c72ed953b5e91449e0016ffdd7cd23, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 2800000, guid: 32103d0b3f103c343b990f71c797e101, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AdditionalLightStrength: 0.5
+    - _AmbientStrength: 0.55
+    - _Cutoff: 0.5
+    - _DetailMaps: 1
+    - _DetailNormalStrength: 1
+    - _DetailOcclusion: 0.6
+    - _EdgeHighlight: 0.45
+    - _FormShading: 0.75
+    - _GlowStrength: 1.2
+    - _LampShadeNeutral: 1
+    - _OutlineFadeStart: 6
+    - _OutlineWidth: 1.6
+    - _RampSoftness: 0.08
+    - _RampThreshold: 0.05
+    - _RimSoftness: 0.05
+    - _RimStrength: 0.18
+    - _RimThreshold: 0.8
+    - _RoughnessResponse: 1
+    - _Saturation: 1.15
+    - _SmoothShading: 0.2
+    - _SpecSize: 0.03
+    - _SpecStrength: 0.12
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _OutlineColor: {r: 0.3, g: 0.32, b: 0.45, a: 1}
+    - _RimColor: {r: 1, g: 0.95, b: 0.85, a: 1}
+    - _ShadowColor: {r: 0.3, g: 0.32, b: 0.48, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

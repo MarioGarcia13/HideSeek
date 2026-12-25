@@ -18,7 +18,7 @@ namespace Game.HideSeek.EditorTools
         private const float WindowTop = 2.65f;
         private const float OldWindowSill = 0.9f;
         private const float OldWindowTop = 2.4f;
-        private const string ShardMaterialPath = Root + "/Feedback/M_GlassShard.mat";
+        private const string ShardMaterialPath = Root + "/Feedback/Shard_Glass_A.mat";
 
         [MenuItem("Tools/Hide and Seek/Make Windows Breakable In Open Scene")]
         public static void MakeWindowsBreakableMenu()

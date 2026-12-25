@@ -581,3 +581,31 @@ Two-player test (editor host + built friend, Medical Plaza, same PC): 21 of 22 c
 Found and fixed: Medical Plaza's Ground_7 is zero thick (scale x 0); its rounded box from model 7 divided by zero, so its vertices were NaN and the editor logged "Invalid AABB" every frame (the released build-2026-12-21-maps has this; the piece is invisible either way). The box builder now divides by at least 1 mm; all 749 boxes checked valid.
 
 Not tested: online through a join code (direct IP only), a person playing, the main menu path into a lobby in a full build, two friends at once.
+
+## Models remade to the art pipeline rules (2026-12-24)
+
+Sections above this one use the old names. `PRP_<Set>.fbx` is now one GLB per prop in `Assets/Models/<Category>/`, `CHR_Hider` is `Character_Hider_01`, and materials are `Material_Theme_Letter` (`M_PropsToon` and the like are gone). Names, pipeline and budgets: `ArtSource/README.md`.
+
+**Audit.** No model passed `check_model.py` as it was (names, origins, sets of props in one FBX, 800 triangles). All 111 props were rebuilt from the same scripts, the two characters renamed and set on the ground, and 79 materials renamed with their GUIDs kept.
+
+**Files** (`ArtSource/Scripts/check_glb.py`, which opens every exported file again and runs `check_model.py` on it): 159 files: 111 props and 48 collision shapes, no unexpected failures. The 82 small props pass the script as it is. The other 29 props are large (3 m3 or more, or 8 m or longer): they pass everything but the 800-triangle limit and keep the Style Bible's budgets, 1,326 to 9,624 triangles. 17 collision shapes pass; the other 31 fail only the origin test, because they share their model's origin so the two line up.
+
+**In Unity.** All 111 import at the size in the manifest, origin at the bottom centre, with LODs. Compared with the maps before the change:
+
+| | Medical Plaza | Spiral Park | Arena |
+|---|---|---|---|
+| Colliders compared | 1,349 | 707 | 95 |
+| Largest difference | 0.1 mm | 0.4 mm | 0 |
+| Props, moved over 3 cm | 354, none | 496, none | - |
+| Prop triangles before | 618,154 | 748,580 | - |
+| Prop triangles after | 398,726 | 518,466 | - |
+
+- 131 pairs of before and after pictures, looked at side by side. Mean brightness change -0.12% (Medical Plaza) and -0.09% (Spiral Park); largest -2.4% (the wooden gate). Smallest details are gone: some bolts, flowers in the planters.
+- Characters: 13 of 13 animations find all their bones. No missing mesh, material, collider or script in the four scenes.
+- Building each scene from its menu works. Rooms are now fitted with the collision box instead of the visible mesh: the plaza builder had been dropping and moving furniture since the high detail pass made props a few cm larger. A rebuilt plaza matches the scene except for 6 props, 0.4 to 0.75 m away; Spiral Park matches fully. The scenes in the project were patched in place, not rebuilt.
+
+**Exceptions to the rules:** large props over 800 triangles; characters (15,994 and 15,038 triangles, centre up to 2.1 cm off because of the pose); 31 collision shapes, as above; `ENV_MapBoxes` is generated inside Unity, never exported, and keeps its names.
+
+Edit-mode tests 32/32, no compiler warnings. Full Windows build: 0 errors, 2 warnings that come from building on the command line, not signed in to Unity (the project ID and the online services file match the released build). The build starts with a clean log (37 lines) and shows Spiral Park, the characters and the first-person arms correctly.
+
+Not tested: by a person playing; online; frame time (fewer triangles, the same number of objects and materials).

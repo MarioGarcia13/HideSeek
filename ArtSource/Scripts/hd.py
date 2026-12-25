@@ -13,7 +13,7 @@ What it does:
 - Adds a second UV map, "Detail", unwrapped at one texel density, and bakes two 1024 maps into it:
   T_<Name>_Normal.png (tangent space: fabric, ribbing, ripstop, sole grooves, skin grain) and
   T_<Name>_Mask.png (R = ambient occlusion, G = curvature with 0.5 flat, B = roughness).
-- Saves ArtSource/Characters/CHR_<Name>.blend, renders the preview, and exports the FBX with export_to_unity.py.
+- Saves ArtSource/Characters/Character_<Name>_01.blend, renders the preview, and exports the FBX with export_to_unity.py.
 LODs are made by Unity at import (ToonModelImport), inside the same mesh.
 """
 import bpy, bmesh, math, os, sys
@@ -306,7 +306,7 @@ def palette_from_disk():
     return img
 
 
-EXTRAS = {"hider": (K["hider"], hider_extras, "CHR_Hider"), "seeker": (K["seeker"], seeker_extras, "CHR_Seeker")}
+EXTRAS = {"hider": (K["hider"], hider_extras, "Character_Hider_01"), "seeker": (K["seeker"], seeker_extras, "Character_Seeker_01")}
 
 # Tertiary surface per model: (pattern, palette cells, strength, the pattern's average (subtracted so the cavity term
 # centres on 0), height band in object space). Cells shared by different things (mustard = backpack and shoes on the
@@ -512,10 +512,12 @@ def main(which, report_only=False):
         if tris <= SPEC[which].get("budget", BUDGET): break
         print(f"HD over budget at EDGE {EDGE:.4f}: {tris} triangles"); EDGE *= 1.025
     print(f"HD EDGE {EDGE:.4f}")
+    ob.name = ob.data.name = name; arm.name = arm.data.name = name.replace("Character", "Rig")      # the art pipeline rules' names
+    for v in ob.data.vertices: v.co.z = max(v.co.z, 0.0)      # soles rest exactly on the ground
     if report_only: report(ob); return
     weighted_normals(ob); unwrap_detail(ob); ob.data.uv_layers.active = ob.data.uv_layers["UVMap"]
     report(ob)
-    ob.data.uv_layers.active = ob.data.uv_layers["Detail"]; bake(ob, name[4:], SPEC[which]); ob.data.uv_layers.active = ob.data.uv_layers["UVMap"]
+    ob.data.uv_layers.active = ob.data.uv_layers["Detail"]; bake(ob, name.split("_")[1], SPEC[which]); ob.data.uv_layers.active = ob.data.uv_layers["UVMap"]
     ob.data.uv_layers["UVMap"].active_render = True
     blend = os.path.join(PROJ, "ArtSource", "Characters", name + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)

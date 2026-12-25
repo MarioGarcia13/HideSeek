@@ -34,4 +34,4 @@ same distance across a room.
 - Code: `Scripts/Runtime/Feedback/` (camera effects, one listener per moment) and `Scripts/UI/Feedback/FeedbackOverlay.cs` (screen effects, on its own canvas `Canvas_Feedback`).
 - Sounds: `Heartbeat`, `CatchHit`, `Denied`, `Breath`, `Cloth`, `Hurt` in `Audio/` (see that README).
 - **Tools > Hide and Seek > Add Game Feel To Open Scene** adds or refreshes all of it in a scene (also adds the Screen shake slider).
-- `M_CatchBurst` is the spark material. The character material has a faint emission turned on so the catch flash can light bodies up; it looks the same as before.
+- `Burst_Catch_A` is the spark material. The character material has a faint emission turned on so the catch flash can light bodies up; it looks the same as before.

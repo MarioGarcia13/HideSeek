@@ -17,14 +17,15 @@ namespace Game.HideSeek.EditorTools
         /// <summary>Models that get the bake. Add one here when it joins the toon look.</summary>
         internal static readonly string[] Models =
         {
-            "Assets/HideSeek/Art/Models/Characters/CHR_Hider.fbx",
-            "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
-            "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Street.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Outdoor.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Office.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Medical.fbx",
+            "Assets/Models/Character/Character_Hider_01.fbx",
+            "Assets/Models/Character/Character_Seeker_01.fbx",
         };
+
+        /// <summary>Raise the number when Bake changes: it reimports the GLB props (PropGlbImporter), as GetVersion does the FBX models.</summary>
+        internal const string BakeDependency = "HideSeek/ToonBake";
+
+        [InitializeOnLoadMethod]
+        private static void RegisterBakeVersion() => AssetDatabase.RegisterCustomDependency(BakeDependency, Hash128.Compute("1"));
 
         /// <summary>
         /// Models from the high-detail pass (ArtSource/Scripts/hd.py). They carry a second UV map, "Detail", for their
@@ -33,12 +34,8 @@ namespace Game.HideSeek.EditorTools
         /// </summary>
         internal static readonly string[] HighDetailModels =
         {
-            "Assets/HideSeek/Art/Models/Characters/CHR_Hider.fbx",
-            "Assets/HideSeek/Art/Models/Characters/CHR_Seeker.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Street.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Outdoor.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Office.fbx",
-            "Assets/HideSeek/Art/Models/Props/PRP_Medical.fbx",
+            "Assets/Models/Character/Character_Hider_01.fbx",
+            "Assets/Models/Character/Character_Seeker_01.fbx",
         };
 
         /// <summary>
@@ -72,22 +69,6 @@ namespace Game.HideSeek.EditorTools
             if (detail && mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1)) PaletteFirst(mesh);
             Bake(mesh);
             if (detail) MeshLodUtility.GenerateMeshLods(mesh, mesh.GetIndexCount(0) / 3 <= SmallPropTriangles ? 1 : MeshLodLimit);
-        }
-
-        /// <summary>
-        /// PRP_&lt;Set&gt;_Collision.fbx: the low-poly shapes a high-detail prop set keeps colliding with (hd_props.py).
-        /// Read/Write on (MeshColliders in a built game need it), no materials, no animation.
-        /// </summary>
-        private void OnPreprocessModel()
-        {
-            if (!assetPath.StartsWith("Assets/HideSeek/Art/Models/Props/") || !assetPath.EndsWith("_Collision.fbx")) return;
-            var importer = (ModelImporter)assetImporter;
-            importer.isReadable = true;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            importer.bakeAxisConversion = false;
-            importer.importAnimation = false;
-            importer.animationType = ModelImporterAnimationType.None;
-            importer.importBlendShapes = false;
         }
 
         /// <summary>

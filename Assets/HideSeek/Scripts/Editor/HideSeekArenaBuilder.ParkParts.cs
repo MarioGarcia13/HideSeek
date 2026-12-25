@@ -264,8 +264,7 @@ namespace Game.HideSeek.EditorTools
             var dir = d / length;
             for (int i = 0; i < n; i++)
             {
-                var panel = Prop(parent, prop, a + dir * (stretch * 2f * (i + 0.5f)), yaw, false);
-                panel.transform.localScale = new Vector3(stretch, 1f, 1f);
+                Prop(parent, prop, a + dir * (stretch * 2f * (i + 0.5f)), yaw, false, new Vector3(stretch, 1f, 1f));
             }
             var wall = new GameObject(prop + "_Collider");
             wall.transform.SetParent(parent, false);
@@ -280,13 +279,14 @@ namespace Game.HideSeek.EditorTools
         /// <summary>One gate leaf on a hinge at <paramref name="hinge"/>, running 1.16 m along local +X. The game's door, wearing a fence prop.</summary>
         private static HingedInteractable GateLeaf(Transform parent, string name, Vector3 hinge, float yaw, string prop, float height)
         {
-            if (!s_gateFlipKnown) { s_gateFlip = PropMesh("GateIron").bounds.center.x < 0f; s_gateFlipKnown = true; }
+            if (!s_gateFlipKnown) { s_gateFlip = PropBounds("GateIron").center.x < 0f; s_gateFlipKnown = true; }
             var door = Door(parent, name, hinge, yaw, s_gateMaterial, height);
             var pivot = Hinge(door);
             Object.DestroyImmediate(pivot.GetComponentInChildren<MeshRenderer>());
             var look = new GameObject(prop);
             look.transform.SetParent(pivot, false);
             if (s_gateFlip) look.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            look.transform.localPosition = look.transform.localRotation * PropPivot(prop);      // the gate is drawn from its hinge
             var leaf = PropMesh(prop);
             look.AddComponent<MeshFilter>().sharedMesh = leaf;
             look.AddComponent<MeshRenderer>().sharedMaterial = PropMaterialFor(leaf);
@@ -404,27 +404,27 @@ namespace Game.HideSeek.EditorTools
         /// <summary>Stop sign at the ground point, its face looking along <paramref name="facing"/>.</summary>
         private static void StopSign(Transform parent, Vector3 at, Vector3 facing)
         {
-            var sign = Prop(parent, "StopSign", at, Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg);
-            Object.DestroyImmediate(sign.GetComponent<Collider>());
+            var sign = Prop(parent, "StopSign", at, Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg, false);
             var pole = sign.AddComponent<BoxCollider>();
-            pole.center = new Vector3(0f, 1.3f, 0f);
+            Vector3 origin = PropPivot("StopSign");
+            pole.center = new Vector3(0f, 1.3f, 0f) - origin;
             pole.size = new Vector3(0.08f, 2.6f, 0.08f);
-            Label(sign.transform, "STOP", new Vector3(0f, 2.3f, 0.04f), Vector3.forward, 0.6f, 0.3f, Color.white);
+            Label(sign.transform, "STOP", new Vector3(0f, 2.3f, 0.04f) - origin, Vector3.forward, 0.6f, 0.3f, Color.white);
         }
 
         /// <summary>Two-way street name sign: <paramref name="alongX"/> on the blade running along local X.</summary>
         private static void StreetSign(Transform parent, Vector3 at, float yaw, string alongX, string alongZ)
         {
-            var sign = Prop(parent, "StreetSign", at, yaw);
-            Object.DestroyImmediate(sign.GetComponent<Collider>());
+            var sign = Prop(parent, "StreetSign", at, yaw, false);
             var pole = sign.AddComponent<BoxCollider>();
-            pole.center = new Vector3(0f, 1.6f, 0f);
+            Vector3 origin = PropPivot("StreetSign");
+            pole.center = new Vector3(0f, 1.6f, 0f) - origin;
             pole.size = new Vector3(0.1f, 3.2f, 0.1f);
             Color white = Color.white;
-            Label(sign.transform, alongX, new Vector3(0f, 2.89f, 0.025f), Vector3.forward, 0.95f, 0.17f, white);
-            Label(sign.transform, alongX, new Vector3(0f, 2.89f, -0.025f), Vector3.back, 0.95f, 0.17f, white);
-            Label(sign.transform, alongZ, new Vector3(0.025f, 3.13f, 0f), Vector3.right, 0.95f, 0.17f, white);
-            Label(sign.transform, alongZ, new Vector3(-0.025f, 3.13f, 0f), Vector3.left, 0.95f, 0.17f, white);
+            Label(sign.transform, alongX, new Vector3(0f, 2.89f, 0.025f) - origin, Vector3.forward, 0.95f, 0.17f, white);
+            Label(sign.transform, alongX, new Vector3(0f, 2.89f, -0.025f) - origin, Vector3.back, 0.95f, 0.17f, white);
+            Label(sign.transform, alongZ, new Vector3(0.025f, 3.13f, 0f) - origin, Vector3.right, 0.95f, 0.17f, white);
+            Label(sign.transform, alongZ, new Vector3(-0.025f, 3.13f, 0f) - origin, Vector3.left, 0.95f, 0.17f, white);
         }
 
         private static Material s_signalRed, s_signalAmber, s_signalGreen, s_signalOff;
@@ -446,23 +446,21 @@ namespace Game.HideSeek.EditorTools
         {
             if (s_signalOff == null)
             {
-                s_signalRed = Glow("SP_SignalRed", new Color(1f, 0.18f, 0.12f), 3f);
-                s_signalAmber = Glow("SP_SignalAmber", new Color(1f, 0.7f, 0.1f), 3f);
-                s_signalGreen = Glow("SP_SignalGreen", new Color(0.2f, 1f, 0.45f), 3f);
-                s_signalOff = Mat("SP_SignalOff", new Color(0.12f, 0.12f, 0.13f));
+                s_signalRed = Glow("SignalRed_Park_A", new Color(1f, 0.18f, 0.12f), 3f);
+                s_signalAmber = Glow("SignalAmber_Park_A", new Color(1f, 0.7f, 0.1f), 3f);
+                s_signalGreen = Glow("SignalGreen_Park_A", new Color(0.2f, 1f, 0.45f), 3f);
+                s_signalOff = Mat("SignalOff_Park_A", new Color(0.12f, 0.12f, 0.13f));
             }
-            var mesh = PropMesh("TrafficLight");
-            float sx = mesh.bounds.center.x >= 0f ? 1f : -1f;         // which way Blender's +X arm came in
+            float sx = PropBounds("TrafficLight").center.x >= 0f ? 1f : -1f;         // which way Blender's +X arm came in
             float yaw = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             var turn = Quaternion.Euler(0f, yaw, 0f);
             // The model's arm points to the viewer's right. Mirrored, it reaches left from a pole on the kerb, over the lane.
             Vector3 arm = turn * Vector3.right;
-            var pole = Prop(parent, "TrafficLight", laneMiddle - arm * 3.6f, yaw);
-            pole.transform.localScale = new Vector3(sx < 0f ? -1f : 1f, 1f, 1f);
-            Object.DestroyImmediate(pole.GetComponent<Collider>());
+            Vector3 foot = laneMiddle - arm * 3.6f, origin = PropPivot("TrafficLight");
+            var pole = Prop(parent, "TrafficLight", foot, yaw, false, new Vector3(sx < 0f ? -1f : 1f, 1f, 1f));
             var post = new GameObject("TrafficLight_Post");                 // beside the mirrored model: colliders can't take negative scale
             post.transform.SetParent(parent, false);
-            post.transform.SetPositionAndRotation(pole.transform.position + Vector3.up * 2.8f, pole.transform.rotation);
+            post.transform.SetPositionAndRotation(foot + Vector3.up * 2.8f, turn);
             post.AddComponent<BoxCollider>().size = new Vector3(0.3f, 5.6f, 0.3f);
 
             var red = new List<Renderer>(); var amber = new List<Renderer>(); var green = new List<Renderer>();
@@ -475,7 +473,7 @@ namespace Game.HideSeek.EditorTools
                     lamp.name = new[] { "Red", "Amber", "Green" }[i];
                     Object.DestroyImmediate(lamp.GetComponent<Collider>());
                     lamp.transform.SetParent(pole.transform, false);
-                    lamp.transform.localPosition = new Vector3(sx * x, z[i], -y + 0.0f);
+                    lamp.transform.localPosition = new Vector3(sx * x, z[i], -y + 0.0f) - origin;
                     lamp.transform.localScale = new Vector3(0.22f, 0.22f, 0.04f);
                     var r = lamp.GetComponent<MeshRenderer>();
                     r.shadowCastingMode = ShadowCastingMode.Off;

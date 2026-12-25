@@ -55,7 +55,7 @@ namespace Game.HideSeek.EditorTools
 
             private static Rect Footprint(string prop, Vector3 position, float yaw, float scale)
             {
-                Bounds b = PropMesh(prop).bounds;
+                Bounds b = PropBounds(prop);
                 var turn = Quaternion.Euler(0f, yaw, 0f);
                 Vector3 c = position + turn * (b.center * scale), e = turn * (b.extents * scale);
                 return Rect.MinMaxRect(c.x - Mathf.Abs(e.x), c.z - Mathf.Abs(e.z), c.x + Mathf.Abs(e.x), c.z + Mathf.Abs(e.z));
@@ -87,7 +87,7 @@ namespace Game.HideSeek.EditorTools
             {
                 if (wall == 'N' && FakeNorth || wall == 'S' && FakeSouth || hang >= 0f && wall == 'X' && Window) return false;
                 if (Open && wall == 'C') return false;
-                float back = 0.01f - PropMesh(prop).bounds.min.z;
+                float back = 0.01f - PropBounds(prop).min.z;
                 float yaw = Yaw(wall == 'N' ? 'S' : wall == 'S' ? 'N' : wall == 'C' ? 'X' : 'C');
                 Vector3 p = wall == 'N' ? new Vector3(X(along), Y, Z1 - back)
                     : wall == 'S' ? new Vector3(X(along), Y, Z0 + back)

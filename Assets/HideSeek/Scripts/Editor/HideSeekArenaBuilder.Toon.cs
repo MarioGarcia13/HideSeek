@@ -14,39 +14,33 @@ namespace Game.HideSeek.EditorTools
     public static partial class HideSeekArenaBuilder
     {
         private const string StylesPath = Art + "/Styles";
-        private const string CharactersToonMaterialPath = Art + "/Materials/M_CharactersToon.mat";
-        private const string CharactersMaterialPath = Art + "/Materials/M_Characters.mat";
-        private const string PropsToonMaterialPath = Art + "/Materials/M_PropsToon.mat";
-        private const string PropsMaterialPath = Art + "/Materials/M_Props.mat";
+        private const string CharactersToonMaterialPath = Art + "/Materials/Toon_Character_A.mat";
+        private const string CharactersMaterialPath = Art + "/Materials/Palette_Character_A.mat";
+        private const string PropsToonMaterialPath = Art + "/Materials/Toon_Props_A.mat";
+        private const string PropsMaterialPath = Art + "/Materials/Palette_Props_A.mat";
         private const string PropsProfilePath = StylesPath + "/ST_Props.asset";
         private const string WorldProfilePath = StylesPath + "/ST_World.asset";
         private const string OutlineFeatureName = "HideSeek Toon Outlines";
         private static readonly string[] RendererPaths = { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" };
 
         /// <summary>
-        /// Prop sets drawn with M_PropsToon. Props are styled through that one shared material (written by ST_Props),
-        /// not per object: hundreds of static copies must stay batched. Add a set when it is styled.
-        /// </summary>
-        private static readonly string[] ToonPropSets = { "Street", "Outdoor", "Office", "Medical" };
-
-        /// <summary>
-        /// Prop sets from the high-detail pass (ArtSource/Scripts/hd_props.py). Each has its own baked detail atlas, so
-        /// its own material and profile; still one material for the whole set, so the SRP Batcher draws every copy together. Their
-        /// colliders use PRP_&lt;Set&gt;_Collision.fbx, the low-poly shapes: collisions and physics cost stay as they were.
+        /// The prop sets (ArtSource/Scripts/props_glb.py). Each has its own baked detail atlas, so its own material and
+        /// profile; still one material for the whole set, so the SRP Batcher draws every copy together. Their colliders are
+        /// boxes or the low-poly shapes in Assets/Models/Collision (PropCatalog).
         /// </summary>
         private static readonly (string set, string material, string profile)[] DetailPropSets =
         {
-            ("Street", Art + "/Materials/M_StreetToon.mat", StylesPath + "/ST_Street.asset"),
-            ("Outdoor", Art + "/Materials/M_OutdoorToon.mat", StylesPath + "/ST_Outdoor.asset"),
-            ("Office", Art + "/Materials/M_OfficeToon.mat", StylesPath + "/ST_Office.asset"),
-            ("Medical", Art + "/Materials/M_MedicalToon.mat", StylesPath + "/ST_Medical.asset"),
+            ("Street", Art + "/Materials/Toon_Street_A.mat", StylesPath + "/ST_Street.asset"),
+            ("Outdoor", Art + "/Materials/Toon_Outdoor_A.mat", StylesPath + "/ST_Outdoor.asset"),
+            ("Office", Art + "/Materials/Toon_Office_A.mat", StylesPath + "/ST_Office.asset"),
+            ("Medical", Art + "/Materials/Toon_Medical_A.mat", StylesPath + "/ST_Medical.asset"),
         };
 
         /// <summary>Models in the toon look, with their profile. Add a row when the next model is styled.</summary>
         private static readonly (string model, string profile)[] ToonModels =
         {
-            ("CHR_Hider", StylesPath + "/ST_Hider.asset"),
-            ("CHR_Seeker", StylesPath + "/ST_Seeker.asset"),
+            ("Character_Hider_01", StylesPath + "/ST_Hider.asset"),
+            ("Character_Seeker_01", StylesPath + "/ST_Seeker.asset"),
         };
 
         [MenuItem("Tools/Hide and Seek/Apply Toon Look")]
@@ -153,7 +147,7 @@ namespace Game.HideSeek.EditorTools
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(CharactersToonMaterialPath);
             if (material != null) return material;
-            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = "M_CharactersToon" };
+            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = "Toon_Character_A" };
             var lit = AssetDatabase.LoadAssetAtPath<Material>(CharactersMaterialPath);
             if (lit != null) material.SetTexture("_BaseMap", lit.GetTexture("_BaseMap"));
             AssetDatabase.CreateAsset(material, CharactersToonMaterialPath);
@@ -248,12 +242,12 @@ namespace Game.HideSeek.EditorTools
         /// <summary>The material a prop mesh is drawn with: the toon one once its set is styled.</summary>
         private static Material PropMaterialFor(Mesh mesh) => IsToonProp(mesh) ? ToonMaterialForProp(mesh) : s_propMaterial;
 
-        /// <summary>The set's own material for a high-detail prop set, M_PropsToon for the others.</summary>
+        /// <summary>The set's own material for a high-detail prop set, Toon_Props_A for the others.</summary>
         private static Material ToonMaterialForProp(Mesh mesh)
         {
-            string path = AssetDatabase.GetAssetPath(mesh);
+            var info = PropOf(mesh);
             for (int i = 0; i < DetailPropSets.Length; i++)
-                if (path.EndsWith($"/PRP_{DetailPropSets[i].set}.fbx")) return DetailPropMaterial(i);
+                if (info != null && info.set == DetailPropSets[i].set) return DetailPropMaterial(i);
             return PropsToonMaterial();
         }
 
@@ -268,42 +262,20 @@ namespace Game.HideSeek.EditorTools
             var (name, path, _) = DetailPropSets[set];
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null) return material;
-            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = $"M_{name}Toon", enableInstancing = false };
+            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = $"Toon_{name}_A", enableInstancing = false };
             var lit = AssetDatabase.LoadAssetAtPath<Material>(PropsMaterialPath);
             if (lit != null) material.SetTexture("_BaseMap", lit.GetTexture("_BaseMap"));
             AssetDatabase.CreateAsset(material, path);
             return material;
         }
 
-        /// <summary>The low-poly twin a high-detail prop collides with (PRP_X_Collision), or null for other meshes.</summary>
-        private static Mesh CollisionMeshFor(Mesh mesh)
-        {
-            if (mesh == null) return null;
-            string path = AssetDatabase.GetAssetPath(mesh);
-            foreach (var (set, _, _) in DetailPropSets)
-            {
-                if (!path.EndsWith($"/PRP_{set}.fbx")) continue;
-                foreach (var asset in AssetDatabase.LoadAllAssetsAtPath($"{Art}/Models/Props/PRP_{set}_Collision.fbx"))
-                    if (asset is Mesh shape && shape.name == mesh.name + "_Collision") return shape;
-                return null;
-            }
-            return null;
-        }
-
-        private static bool IsToonProp(Mesh mesh)
-        {
-            if (mesh == null) return false;
-            string path = AssetDatabase.GetAssetPath(mesh);
-            foreach (string set in ToonPropSets)
-                if (path.EndsWith($"/PRP_{set}.fbx")) return true;
-            return false;
-        }
+        private static bool IsToonProp(Mesh mesh) => PropOf(mesh) != null;
 
         private static Material PropsToonMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<Material>(PropsToonMaterialPath);
             if (material != null) return material;
-            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = "M_PropsToon", enableInstancing = false };
+            material = new Material(Shader.Find(ToonShaderIds.ShaderName)) { name = "Toon_Props_A", enableInstancing = false };
             var lit = AssetDatabase.LoadAssetAtPath<Material>(PropsMaterialPath);
             if (lit != null) material.SetTexture("_BaseMap", lit.GetTexture("_BaseMap"));
             AssetDatabase.CreateAsset(material, PropsToonMaterialPath);
@@ -312,7 +284,7 @@ namespace Game.HideSeek.EditorTools
 
         private static void RemapMaterial(string model, Material material)
         {
-            string path = $"{Art}/Models/Characters/{model}.fbx";
+            string path = $"{PropGlbImporter.Folder}/Character/{model}.fbx";
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             foreach (var entry in importer.GetExternalObjectMap())
             {
