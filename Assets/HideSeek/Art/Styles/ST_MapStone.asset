@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.ToonProfile
   _styledMaterials:
   - {fileID: 2100000, guid: ee49f136da7abb74d889278e1f7ac70c, type: 2}
+  - {fileID: 2100000, guid: d3890e3a44ae53f468ba0e3d9007aab0, type: 2}
+  - {fileID: 2100000, guid: 39fb3f337cb2e444690c52c3a7a956a6, type: 2}
+  - {fileID: 2100000, guid: 3c5c8e8ee894a1342b948d79632aab03, type: 2}
   _keepMaterialColour: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _saturation: 1.15

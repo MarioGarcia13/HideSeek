@@ -3,6 +3,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "HideSeekToonInput.hlsl"
+#include "HideSeekToonSurface.hlsl"
 
 struct Attributes
 {
@@ -94,7 +95,8 @@ half4 ToonFragment(Varyings input) : SV_Target
     // between light and shade and break the edge into dashes. The detail shades inside each tone instead (form,
     // highlight, rim, sky light).
     half3 rampN = n;
-    half occlusion = 1.0h, edge = 0.0h, roughness = 0.5h;
+    half occlusion = 1.0h, edge = 0.0h, roughness = 0.5h, puddle = 0.0h, reliefSun = 1.0h;
+    half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
 #if defined(_DETAIL_MAPS)
     half4 detailMask = SAMPLE_TEXTURE2D(_DetailMaskMap, sampler_DetailNormalMap, input.uv1);
     half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, input.uv1), _DetailNormalStrength);
@@ -132,8 +134,23 @@ half4 ToonFragment(Varyings input) : SV_Target
         dT = TransformObjectToWorldDir(dT);
         dB = TransformObjectToWorldDir(dB);
     }
-    half4 detailMask = SAMPLE_TEXTURE2D(_DetailMaskMap, sampler_DetailNormalMap, duv);
-    half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, duv), _DetailNormalStrength);
+    float2 duvDx = ddx(duv), duvDy = ddy(duv);
+    puddle = _Puddles > 0.0h ? HsPuddle(input.detailPos, _Puddles) * smoothstep(0.9h, 0.98h, geometricN.y) : 0.0h;
+    float relief = _ReliefDepth * _DetailTiling * (1.0h - puddle) * saturate((24.0 - distance(positionWS, _WorldSpaceCameraPos)) * 0.1);
+    if (relief > 0.0001)
+    {
+        half3 axis = cross(dB, dT) * (dot(cross(dB, dT), geometricN) < 0.0h ? -1.0h : 1.0h);
+        float height;
+        duv = HsRelief(duv, float3(dot(v, dT), dot(v, dB), dot(v, axis)), relief, duvDx, duvDy, height);
+        half3 sun = _MainLightPosition.xyz;
+        reliefSun = HsReliefShadow(duv, float3(dot(sun, dT), dot(sun, dB), dot(sun, axis)), relief, height, duvDx, duvDy);
+    }
+    half4 detailMask = SAMPLE_TEXTURE2D_GRAD(_DetailMaskMap, sampler_DetailNormalMap, duv, duvDx, duvDy);
+    half3 detailTS = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_DetailNormalMap, sampler_DetailNormalMap, duv, duvDx, duvDy),
+                                       _DetailNormalStrength * (1.0h - 0.95h * puddle));
+    if (_ProcVariation + _ProcDirt + _ProcMoss > 0.0h)
+        albedo = HsWeather(albedo, input.detailPos, input.detailNormal, _ProcVariation, _ProcDirt, _ProcMoss);
+    albedo *= 1.0h - 0.4h * puddle;
     half3 tangent = SafeNormalize(dT - n * dot(n, dT));
     half3 bitangent = SafeNormalize(dB - n * dot(n, dB));
     n = SafeNormalize(detailTS.x * tangent + detailTS.y * bitangent + detailTS.z * n);
@@ -142,7 +159,6 @@ half4 ToonFragment(Varyings input) : SV_Target
     roughness = lerp(0.5h, detailMask.b, _RoughnessResponse);
 #endif
     albedo = saturate(albedo * (1.0h + edge * 0.45h));
-    half3 v = GetWorldSpaceNormalizeViewDir(positionWS);
     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
     half4 shadowMask = half4(1.0h, 1.0h, 1.0h, 1.0h);
 
@@ -186,7 +202,7 @@ half4 ToonFragment(Varyings input) : SV_Target
     half3 shadowTone = lerp(_ShadowColor.rgb, Luminance(_ShadowColor.rgb).xxx,
                             _LampShadeNeutral * saturate(lampReach * 16.0h));
     half nDotL = dot(n, mainLight.direction);
-    half shadow = mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+    half shadow = mainLight.shadowAttenuation * mainLight.distanceAttenuation * reliefSun;
     half lit = ToonRamp(dot(rampN, mainLight.direction)) * shadow;
     // Inside the lit band, a little shading towards the edge keeps round shapes round.
     half form = lerp(1.0h, saturate(nDotL) * 0.5h + 0.5h, _FormShading);
@@ -212,6 +228,23 @@ half4 ToonFragment(Varyings input) : SV_Target
     half3 ambient = SampleSH(n) * _AmbientStrength * indirectAO * occlusion;
 
     half3 color = albedo * (light + ambient + extra) + spec * mainLight.color + rimLight + glow + _EmissionColor.rgb;
+
+    // The surroundings mirrored in smooth surfaces: the map's reflection probes, or the exact mirror picture where
+    // this pixel lies on the plane being mirrored (puddles, polished floors).
+    if (_Reflectivity > 0.0h)
+    {
+        half gloss = max(saturate(1.0h - roughness * 1.05h), puddle);
+        half3 mirrorN = SafeNormalize(lerp(geometricN, n, 0.5h));
+        half grazing = 1.0h - saturate(dot(mirrorN, v));
+        half amount = _Reflectivity * gloss * lerp(lerp(0.06h, 0.3h, puddle), 0.85h, grazing * grazing * grazing * grazing);
+        if (amount > 0.004h)
+        {
+            half3 mirror = GlossyEnvironmentReflection(reflect(-v, mirrorN), positionWS, lerp(roughness, 0.05h, puddle), 1.0h, screenUV);
+            half4 planar = geometricN.y > 0.95h ? HsPlanar(screenUV, positionWS.y, (n.xz - geometricN.xz) * 0.05, roughness * 3.0h * (1.0h - puddle)) : 0.0h;
+            mirror = lerp(mirror, planar.rgb, planar.a);
+            color = lerp(color, mirror * occlusion, amount);
+        }
+    }
     color = MixFog(color, input.fogFactor);
     return half4(color, 1.0h);
 }

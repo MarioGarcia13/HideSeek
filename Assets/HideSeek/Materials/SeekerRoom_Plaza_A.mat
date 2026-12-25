@@ -108,6 +108,8 @@ Material:
     - _DetailSpace: 0
     - _DetailTiling: 0.25
     - _DetailWorld: 1
+    - _DisplaceAmount: 0
+    - _DisplaceSpacing: 0.06
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EdgeHighlight: 0.45
@@ -123,10 +125,16 @@ Material:
     - _OutlineFadeStart: 6
     - _OutlineWidth: 0
     - _Parallax: 0.005
+    - _ProcDirt: 0
+    - _ProcMoss: 0
+    - _ProcVariation: 0.35
+    - _Puddles: 0
     - _QueueOffset: 0
     - _RampSoftness: 0.08
     - _RampThreshold: 0.05
     - _ReceiveShadows: 1
+    - _Reflectivity: 0
+    - _ReliefDepth: 0.004
     - _RimSoftness: 0.05
     - _RimStrength: 0
     - _RimThreshold: 0.8

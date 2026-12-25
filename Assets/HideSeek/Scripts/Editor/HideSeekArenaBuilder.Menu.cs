@@ -188,6 +188,15 @@ namespace Game.HideSeek.EditorTools
             return catalog;
         }
 
+        /// <summary>New pictures for the map choice screens after the maps have changed.</summary>
+        [MenuItem("Tools/Hide and Seek/Retake Map Previews")]
+        public static void RetakeMapPreviews()
+        {
+            CaptureMapPreview(PlazaScenePath, "MAP_MedicalPlaza");
+            CaptureMapPreview(ParkScenePath, "MAP_SpiralPark");
+            CaptureMapPreview(ArenaScenePath, "MAP_TestingGrounds");
+        }
+
         /// <summary>Opens the map, photographs it from above at an angle, and closes it without saving.</summary>
         private static Sprite CaptureMapPreview(string scenePath, string name)
         {
@@ -198,7 +207,7 @@ namespace Game.HideSeek.EditorTools
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
             {
                 if (!r.enabled || !r.gameObject.activeInHierarchy || r.gameObject.layer == PlayerLayer) continue;
-                if (r.transform.root.name == "City") continue;                           // the plaza's backdrop
+                if (r.transform.root.name == "City" || r.transform.root.name == VisualsRoot) continue;      // backdrop and trim
                 if (r.bounds.size.x > 300f || r.bounds.size.z > 300f) continue;         // huge ground planes
                 if (first) { bounds = r.bounds; first = false; }
                 else bounds.Encapsulate(r.bounds);

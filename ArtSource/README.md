@@ -231,6 +231,14 @@ The two Progress tables in this file are history: they use the names from before
 | 6 | `PRP_Medical` | Locked 2026-12-21. 15 props, 31,668 triangles (was 9,292), all inside their tier, LODs within 2.4% of target. Hider brightness beside props within 1.3% at 10 of 12 spots (2.3% and 3.9% brighter beside the big tooth and the screen divider, from the props in front of the camera: with the divider seen only by its shadow, 64.2 against 64.3), collisions identical. |
 | 7 | Maps: walls, floors, ground | Locked 2026-12-21. 2,096 map pieces in three maps rounded (`ENV_MapBoxes`, 748 sizes, 108 triangles each) and 50 map materials in 15 surface families with tiling detail at 256 px/m. Hider brightness within 1.4% at 21 of 22 spots (3.2% brighter at one open-air spot in Spiral Park, from the rounded shapes, not the surfaces), collisions identical (only mesh references changed in the scenes). Main-thread frame time up to 0.27 ms higher in Medical Plaza. |
 
+## Map visuals
+
+Every map has ten picture features (list in `Assets/HideSeek/TESTING.md`). Files, all generated, none by hand:
+
+- `Scripts/map_visuals.py`: T_Water_Ripples_Normal, T_Flow_Pond / Fountain / Pool, T_Particle_Drop / Mote / Leaf in `Assets/HideSeek/Art/Textures`.
+- `Scripts/map_detail.py`: the T_Map masks now hold the height in alpha (relief and displacement).
+- Unity's Add Map Visuals step writes ENV_Architecture_<Map> and ENV_Foliage (`Art/Models/Environment`), FD_<Map> (`Art/Foliage`, where plants grow), R_<Map>_<n> (`Art/Reflections`) and the materials Trim, Plinth, Water, Sky, Foliage, Particle and CityWindow.
+
 ## Models
 
 | Name | Kind | Status |

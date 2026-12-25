@@ -43,6 +43,20 @@ MonoBehaviour:
       restoreCamera: 1
       offset: {x: 0, y: 0, z: 0, w: 0}
       cameraFieldOfView: 60
+--- !u!114 &-8116327115768898762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ceef6949ab3cec4f9cba125e89eefc9, type: 3}
+  m_Name: HideSeek Light Shafts
+  m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.VolumetricLightFeature
+  m_Active: 1
+  _shader: {fileID: 4800000, guid: 0d68864923af9a44ea4c2acb205cbf75, type: 3}
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -70,7 +84,8 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: 7833122117494664109}
   - {fileID: -8164845931433186075}
-  m_RendererFeatureMap: ad6b866f10d7b46ce5ac2173e2a3b08e
+  - {fileID: -8116327115768898762}
+  m_RendererFeatureMap: ad6b866f10d7b46ce5ac2173e2a3b08e365bb9877d035d8f
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

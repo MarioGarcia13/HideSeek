@@ -81,6 +81,7 @@ namespace Game.HideSeek.EditorTools
             BuildGame(channel, movement, spawns, new Vector3(0f, 0.05f, -8f),
                 new[] { new Vector3(-3f, 0f, 2f), new Vector3(3f, 0f, 2f), new Vector3(0f, 0f, 6f) });
 
+            AddMapVisuals("Arena");
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuild(ScenePath);
             AssetDatabase.SaveAssets();

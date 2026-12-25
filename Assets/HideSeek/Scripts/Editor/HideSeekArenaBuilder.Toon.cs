@@ -213,8 +213,9 @@ namespace Game.HideSeek.EditorTools
             foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { Root + "/Materials" }))
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
-                if (material.shader != toon)
+                if (!IsToonShader(material.shader))
                 {
+                    if (material.shader.name != "Universal Render Pipeline/Lit") continue;       // sky, water, grass, particles
                     bool seeThrough = material.renderQueue >= (int)UnityEngine.Rendering.RenderQueue.AlphaTest + 50
                                       || (material.HasProperty("_Surface") && material.GetFloat("_Surface") > 0.5f);
                     if (seeThrough) continue;

@@ -107,6 +107,7 @@ namespace Game.HideSeek.EditorTools
             BuildGame(channel, movement, spawns, new Vector3(-38f, 0.05f, 1.5f),
                 new[] { new Vector3(-37f, 0f, 4f), new Vector3(-37f, 0f, -1f), new Vector3(-39f, 0f, 3f) });
 
+            AddMapVisuals("MedicalPlaza");
             EditorSceneManager.SaveScene(scene, PlazaPath);
             AddSceneToBuild(PlazaPath);
             AssetDatabase.SaveAssets();

@@ -15,6 +15,7 @@ MonoBehaviour:
   _styledMaterials:
   - {fileID: 2100000, guid: 68337f92e72ce6d4f9f1e116f6a5f8c7, type: 2}
   - {fileID: 2100000, guid: 4d071dc672811914dbae1d5dfc9b6a94, type: 2}
+  - {fileID: 2100000, guid: cef34bde859960641846a74bd2c3f633, type: 2}
   _keepMaterialColour: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _saturation: 1.15

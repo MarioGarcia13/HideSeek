@@ -117,6 +117,7 @@ namespace Game.HideSeek.EditorTools
             AddMenuLink(Object.FindAnyObjectByType<Game.HideSeek.Net.MultiplayerMenu>(FindObjectsInactive.Include),
                 Object.FindAnyObjectByType<Game.HideSeek.Net.NetSession>(FindObjectsInactive.Include));
 
+            AddMapVisuals("SpiralPark");
             EditorSceneManager.SaveScene(scene, ParkPath);
             AddSceneToBuild(ParkPath);
             AssetDatabase.SaveAssets();

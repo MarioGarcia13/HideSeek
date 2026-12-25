@@ -43,14 +43,25 @@ Material:
     - _DetailMaps: 0
     - _DetailNormalStrength: 0
     - _DetailOcclusion: 0
+    - _DetailSpace: 0
+    - _DetailTiling: 0.25
+    - _DetailWorld: 0
+    - _DisplaceAmount: 0
+    - _DisplaceSpacing: 0.06
     - _EdgeHighlight: 0
     - _FormShading: 0.75
-    - _GlowStrength: 1.2
+    - _GlowStrength: 2
     - _LampShadeNeutral: 1
     - _OutlineFadeStart: 6
     - _OutlineWidth: 1.6
+    - _ProcDirt: 0
+    - _ProcMoss: 0
+    - _ProcVariation: 0
+    - _Puddles: 0
     - _RampSoftness: 0.08
     - _RampThreshold: 0.05
+    - _Reflectivity: 0
+    - _ReliefDepth: 0
     - _RimSoftness: 0.05
     - _RimStrength: 0.18
     - _RimThreshold: 0.8

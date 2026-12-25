@@ -26,6 +26,9 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 45f0be5a2a9c8bc4fadbefed7d4bbf6f, type: 2}
   - {fileID: 2100000, guid: d85597f4eb4563e43b132fe2f911af21, type: 2}
   - {fileID: 2100000, guid: 4f2d2e22d4e9cdf4db3992b12873e8b0, type: 2}
+  - {fileID: 2100000, guid: da2cc10ee65048d4db44fbd24faaa26a, type: 2}
+  - {fileID: 2100000, guid: e9c9e3348a5d6a0409c4372ab5e6a727, type: 2}
+  - {fileID: 2100000, guid: 509ff549e27c9e1498ae983165d568db, type: 2}
   _keepMaterialColour: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _saturation: 1.15

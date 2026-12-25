@@ -36,6 +36,14 @@ CBUFFER_START(UnityPerMaterial)
     half _RoughnessResponse;
     float _DetailTiling;            // world-tiled detail (maps): tiles per metre
     half _DetailSpace;              // 0 = world position, 1 = the object's own (moving pieces: doors)
+    half _ReliefDepth;              // map visuals (MapVisuals builder): metres from brick face to joint
+    half _ProcVariation;
+    half _ProcDirt;
+    half _ProcMoss;
+    half _Puddles;
+    half _Reflectivity;
+    half _DisplaceAmount;           // HideSeek/Toon Displaced only: metres the surface is pushed out
+    half _DisplaceSpacing;          // and metres between its new vertices
     half4 _EmissionColor;           // the hit flash (FeedbackEffects) drives this per renderer
 CBUFFER_END
 

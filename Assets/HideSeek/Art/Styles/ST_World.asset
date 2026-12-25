@@ -13,22 +13,24 @@ MonoBehaviour:
   m_Name: ST_World
   m_EditorClassIdentifier: Game.HideSeek::Game.HideSeek.Rendering.ToonProfile
   _styledMaterials:
+  - {fileID: 2100000, guid: 34b724d015787454794e5879b9d8c9dc, type: 2}
+  - {fileID: 2100000, guid: 8f5b3cc8aa0fb2141897efc72b5be773, type: 2}
+  - {fileID: 2100000, guid: 960603e28b3e23f46b8bb465b544a7fd, type: 2}
   - {fileID: 2100000, guid: f24b0b033fdc626449ebc0b93f7a9725, type: 2}
   - {fileID: 2100000, guid: 4fb4455b442de954ba26d9290d7a2b81, type: 2}
-  - {fileID: 2100000, guid: 34b724d015787454794e5879b9d8c9dc, type: 2}
   - {fileID: 2100000, guid: 652342932e7bb774f9e292891e1877f7, type: 2}
   - {fileID: 2100000, guid: 9d1fbba888d1c56458c25c2e55335969, type: 2}
-  - {fileID: 2100000, guid: 0b7761479f16ec949aaaab3b9cfc33d8, type: 2}
-  - {fileID: 2100000, guid: 406f1b588da8ff04cbf42ab9abedd70f, type: 2}
-  - {fileID: 2100000, guid: 5770bf9ea4488054fb2b4ec8113793ff, type: 2}
-  - {fileID: 2100000, guid: c82e730bc288bd648b61ed5fea75b726, type: 2}
   - {fileID: 2100000, guid: 2fbf0a5bb995a9e4393f8a1ff0d67e45, type: 2}
+  - {fileID: 2100000, guid: 0b7761479f16ec949aaaab3b9cfc33d8, type: 2}
   - {fileID: 2100000, guid: 0363cb0bb76896947a59d67fda8f092f, type: 2}
   - {fileID: 2100000, guid: 70c00401d2bd99b4f98f5ea4b4a85832, type: 2}
   - {fileID: 2100000, guid: 0b2a15c643581ae48853924e08ffc61c, type: 2}
   - {fileID: 2100000, guid: 1a7d9b2e1df7c554e859f32437c63bb1, type: 2}
   - {fileID: 2100000, guid: f87ddd8b639b4da46a98d7cf8c0735cf, type: 2}
+  - {fileID: 2100000, guid: 406f1b588da8ff04cbf42ab9abedd70f, type: 2}
   - {fileID: 2100000, guid: c20f4e2ba3583914c97fbb78910ad541, type: 2}
+  - {fileID: 2100000, guid: 5770bf9ea4488054fb2b4ec8113793ff, type: 2}
+  - {fileID: 2100000, guid: c82e730bc288bd648b61ed5fea75b726, type: 2}
   _keepMaterialColour: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _saturation: 1.15

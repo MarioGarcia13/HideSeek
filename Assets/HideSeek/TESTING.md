@@ -666,3 +666,37 @@ Tested with the same script on the released 0.3.0 and on a build with the fixes,
 Released as version 0.4.0. The unzipped release: four-player lobby 41 of 41 checks, catching online 27 of 27, solo 18 of 18, no exceptions in any log. Edit-mode tests 57/57 (5 new: every bot and friend body in each map disappears and comes back; coasting with and without W).
 
 Not tested: a person playing; two houses.
+
+
+## Ten picture features on every map (2026-12-25)
+
+Every map must have these. `MapVisualsTests` opens every scene in `Assets/HideSeek/Scenes` except the main menu and fails if one is missing, so a new map is checked by itself.
+
+| Feature | What it is here |
+|---|---|
+| 1 Displacement mapping | Hedges, stone edging and sand are really uneven near the camera (shader HideSeek/Toon Displaced). Other surfaces get depth from their height map (relief). |
+| 2 Instanced foliage | Grass, clover, daisies and poppies, 9 to 17 cm at normal size: nobody can hide in them. |
+| 3 Procedural architecture | Plinths, pilasters, cornices, window and door surrounds and arches fitted to the walls by rule; the skyline has windows and setbacks. |
+| 4 Procedural textures | Colour patches, streaks, moss, puddles and the sky's clouds come from noise in the shaders. |
+| 5 Image-based lighting | Reflection probes and ambient light photographed from the map and its sky. |
+| 6 Soft shadows | Sun, plus the three nearest lamps. |
+| 7 Planar reflection | Water, puddles and polished floors. One mirror picture at half size, for the nearest surface. |
+| 8 Flow map + particles | Fountain, pond and a new pool in the Testing Grounds; leaves ride the same current. Spray, mist, pollen. |
+| 9 Volumetric lighting | Faint sun shafts and a glow round lamps. The blinded Seeker's camera gets none. |
+| 10 Emissive + bloom | Lamps, signals, lit windows. |
+
+**Adding them to a map:** open it, Tools > Hide and Seek > Add Map Visuals To Open Scene. It can be run again at any time. A new map first needs a plan in `PlanFor` (HideSeekArenaBuilder.Visuals.cs). The three map builders end with this step. Afterwards: Retake Map Previews.
+
+Nothing it adds has a collider (also tested), so hiding, catching and bots work as before.
+
+Tested on a build, on one PC:
+- Edit-mode tests 64/64 (7 new).
+- Online: four-player run 41/41, catching 27/27. Solo 18/18. No exceptions in any log. The first run found one in the mirror while the Seeker is blinded; fixed.
+- The blinded Seeker's screen is fully black.
+- Average frame time at 1920x1080 on an RX 7900 XT, 0.4.0 to new: Medical Plaza 1.5-2.0 to 3.3-3.9 ms, Spiral Park 1.1-1.5 to 2.4-3.1 ms, Testing Grounds 0.9 to 2.0-2.1 ms.
+
+Known, also in 0.4.0: when hiding starts online, a player's camera can be inside another player's head for a moment (about 0.2 s of dark picture).
+
+Released as version 0.5.0. The unzipped release: four-player lobby 41 of 41 checks, catching online 27 of 27, solo 18 of 18, no exceptions in any log.
+
+Not tested: a weaker PC (the map drawing takes about twice as long as before); a person playing. Online copies must all be the same version, as always.

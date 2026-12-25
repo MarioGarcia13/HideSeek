@@ -1,8 +1,9 @@
 """Tiling surface detail for the maps (high detail pass, model 7).
 
 Bakes one tileable normal map and one mask per surface family into Assets/HideSeek/Art/Textures:
-T_Map<Family>_Normal.png and T_Map<Family>_Mask.png (R occlusion, G curvature with 0.5 flat, B roughness),
-the same channels as the props' baked maps. Each texture is 1024 px and covers 4 m, so every map surface has the
+T_Map<Family>_Normal.png and T_Map<Family>_Mask.png (R occlusion, G curvature with 0.5 flat, B roughness,
+A height with 1 the face and 0 the deepest joint, read by the shader's displacement), the first three the same
+channels as the props' baked maps. Each texture is 1024 px and covers 4 m, so every map surface has the
 same density: 256 px per metre. The toon shader lays them on in world space (_DETAIL_WORLD), u along the wall and
 v up (on floors u along x), so bricks run level and courses line up across separate wall pieces.
 
@@ -216,9 +217,14 @@ def bake(name):
     rough = np.clip(rough, 0.0, 1.0)
     # Image row 0 is the top (v = 1): flip so v runs up the picture, as Unity reads it.
     normal = np.flipud(((n * 0.5 + 0.5) * 255.0 + 0.5).astype(np.uint8))
-    mask = np.flipud((np.stack([ao, curv, rough], axis=-1) * 255.0 + 0.5).astype(np.uint8))
+    # Height for the displacement: the 2nd to 98th percentile spread over 0 to 1, softened to about a centimetre so the
+    # view ray's steps do not catch on single grains.
+    soft = blur(h, 0.004)
+    low, high = np.percentile(soft, [2, 98])
+    relief = np.clip((soft - low) / max(high - low, 1e-6), 0.0, 1.0)
+    mask = np.flipud((np.stack([ao, curv, rough, relief], axis=-1) * 255.0 + 0.5).astype(np.uint8))
     Image.fromarray(normal, "RGB").save(os.path.join(OUT, f"T_Map{name}_Normal.png"))
-    Image.fromarray(mask, "RGB").save(os.path.join(OUT, f"T_Map{name}_Mask.png"))
+    Image.fromarray(mask, "RGBA").save(os.path.join(OUT, f"T_Map{name}_Mask.png"))
     # Preview: a 1 m square, lit from the top left, times the occlusion.
     light = np.array([-0.5, 0.5, 0.7]); light /= np.linalg.norm(light)
     shade = np.clip(n @ light, 0, 1) * 0.75 + 0.25

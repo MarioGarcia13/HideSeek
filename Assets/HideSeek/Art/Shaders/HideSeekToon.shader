@@ -41,6 +41,16 @@ Shader "HideSeek/Toon"
         _EdgeHighlight("Edge Highlight", Range(0, 1)) = 0
         _RoughnessResponse("Roughness Response", Range(0, 1)) = 0
 
+        [Header(Map surfaces)]
+        _ReliefDepth("Relief Depth (m)", Range(0, 0.06)) = 0
+        _ProcVariation("Procedural Variation", Range(0, 1)) = 0
+        _ProcDirt("Procedural Streaks", Range(0, 1)) = 0
+        _ProcMoss("Procedural Moss", Range(0, 1)) = 0
+        _Puddles("Puddles", Range(0, 1)) = 0
+        _Reflectivity("Reflections (probes and planar)", Range(0, 1)) = 0
+        [HideInInspector] _DisplaceAmount("Displacement (m)", Float) = 0
+        [HideInInspector] _DisplaceSpacing("Displacement Vertex Spacing (m)", Float) = 0.06
+
         [Header(Outline)]
         _OutlineColor("Outline Shade", Color) = (0.3, 0.32, 0.45, 1)
         _OutlineWidth("Outline Width (px at 1080p)", Range(0, 6)) = 1.6
@@ -72,6 +82,9 @@ Shader "HideSeek/Toon"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
             #pragma shader_feature_local _DETAIL_MAPS
             #pragma shader_feature_local _DETAIL_WORLD
             #pragma multi_compile_fog

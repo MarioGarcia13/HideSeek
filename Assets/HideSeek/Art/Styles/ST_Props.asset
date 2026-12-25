@@ -25,13 +25,21 @@ MonoBehaviour:
   _ambientStrength: 0.55
   _additionalLightStrength: 0.5
   _lampShadeNeutral: 1
-  _glowStrength: 1.2
+  _glowStrength: 2
   _specSize: 0.02
   _specStrength: 0
   _rimColor: {r: 1, g: 0.95, b: 0.85, a: 1}
   _rimThreshold: 0.8
   _rimSoftness: 0.05
   _rimStrength: 0.18
+  _detailNormal: {fileID: 0}
+  _detailMask: {fileID: 0}
+  _detailNormalStrength: 1
+  _detailOcclusion: 0.7
+  _edgeHighlight: 0.4
+  _roughnessResponse: 1
+  _detailMapping: 0
+  _detailTileMetres: 4
   _outlineColor: {r: 0.3, g: 0.32, b: 0.45, a: 1}
   _outlineWidth: 1.6
   _outlineFadeStart: 6
