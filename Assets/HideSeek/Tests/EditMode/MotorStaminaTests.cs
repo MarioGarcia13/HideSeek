@@ -110,6 +110,39 @@ namespace Game.HideSeek.Tests
             Assert.AreEqual(1f, _motor.Stamina, 1e-4f);
         }
 
+        /// <summary>The exploit: strafe up to speed, then only hold jump. It kept the speed and the bar refilled.</summary>
+        [TestCase(0f, 0f)]      // no keys but jump
+        [TestCase(0f, 1f)]      // jump and W
+        public void CoastingOnBhopSpeedRunsTheBarOutAndNeverRefills(float strafeKey, float forwardKey)
+        {
+            RunForward(1f);
+            var strafe = new MovementCommand { Move = new Vector2(1f, 0f), JumpHeld = true };
+            for (int i = 0; i < 10 * 128 && _motor.HorizontalSpeed < _settings.MaxSpeed + 60f; i++) Tick(strafe, Heading(_motor.Velocity));
+            Assert.Greater(_motor.HorizontalSpeed, _settings.MaxSpeed + 50f, "strafing never got faster than running");
+            Assert.Greater(_motor.Stamina, 0.5f);
+
+            var coast = new MovementCommand { Move = new Vector2(strafeKey, forwardKey), JumpHeld = true };
+            float start = _motor.Stamina, last = start, seconds = 0f;
+            while (!_motor.IsExhausted && seconds < 10f)
+            {
+                Tick(coast, Heading(_motor.Velocity));
+                Assert.LessOrEqual(_motor.Stamina, last + 1e-6f, "the bar refilled while keeping bhop speed");
+                last = _motor.Stamina;
+                seconds += Dt;
+            }
+            TestContext.WriteLine($"from {start:0.00} of the bar, coasting lasted {seconds:0.00} s");
+            Assert.IsTrue(_motor.IsExhausted, "bhop speed was kept for free");
+            Assert.LessOrEqual(seconds, start * _settings.StaminaHoldSeconds + 0.05f);
+            Assert.LessOrEqual(_motor.HorizontalSpeed, _settings.MaxSpeed * _settings.WalkSpeedMultiplier + 0.01f);
+
+            // Hopping on afterwards never brings the speed back above running.
+            for (int i = 0; i < 5 * 128; i++)
+            {
+                Tick(coast, 0f);
+                Assert.LessOrEqual(_motor.HorizontalSpeed, _settings.MaxSpeed + 1f);
+            }
+        }
+
         [Test]
         public void StaminaOffNeverLimits()
         {

@@ -47,7 +47,7 @@ namespace Game.HideSeek.EditorTools
             Debug.Log($"[HideSeek] {count} characters refreshed.");
         }
 
-        /// <summary>Adds the model under an actor and lets the actor's control hide it when caught.</summary>
+        /// <summary>Adds the model under an actor. The actor's control finds it by itself to hide it when caught.</summary>
         private static void AddCharacter(GameObject actor)
         {
             // By component, not by name: Unity renames instances whose prefab was deleted.
@@ -55,8 +55,6 @@ namespace Game.HideSeek.EditorTools
 
             var character = (GameObject)PrefabUtility.InstantiatePrefab(CharacterPrefab(), actor.transform);
             character.name = CharacterName;
-            var renderers = character.GetComponentsInChildren<Renderer>(true);
-            SetArray(actor.GetComponent<IActorControl>() as Component, "_renderers", renderers);
         }
 
         /// <summary>The local player's hands (under the camera) and own body.</summary>

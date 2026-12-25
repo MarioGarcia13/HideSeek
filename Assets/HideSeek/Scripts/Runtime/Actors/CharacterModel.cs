@@ -66,6 +66,13 @@ namespace Game.HideSeek
         /// <summary>Moves the model relative to the actor. The first-person view uses it to keep the chest out of the camera.</summary>
         public Vector3 ModelOffset { get; set; }
 
+        /// <summary>Shows or hides the whole character under an actor. Found by component, so no saved list can go stale.</summary>
+        public static void Show(Component actor, bool visible)
+        {
+            var model = actor.GetComponentInChildren<CharacterModel>(true);
+            if (model != null) model.gameObject.SetActive(visible);
+        }
+
         private void OnEnable()
         {
             if (_actor == null)

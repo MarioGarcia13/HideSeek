@@ -12,7 +12,6 @@ namespace Game.HideSeek
     public sealed class RemoteActorControl : MonoBehaviour, IActorControl
     {
         [SerializeField] private Collider[] _colliders = new Collider[0];
-        [SerializeField] private Renderer[] _renderers = new Renderer[0];
 
         /// <summary>(feet position, yaw) The host moved this player; their machine must be told.</summary>
         public event Action<Vector3, float> Teleported;
@@ -40,9 +39,6 @@ namespace Game.HideSeek
         // A caught player stays visible for a moment so everyone sees the catch flash.
         private void HideBody() => ShowBody(false);
 
-        private void ShowBody(bool visible)
-        {
-            for (int i = 0; i < _renderers.Length; i++) _renderers[i].enabled = visible;
-        }
+        private void ShowBody(bool visible) => CharacterModel.Show(this, visible);
     }
 }

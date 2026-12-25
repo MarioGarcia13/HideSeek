@@ -82,7 +82,7 @@ To add multiplayer to the open scene again without rebuilding it: **Tools > Hide
 
 ## Automated
 
-- [ ] Window > General > Test Runner > EditMode > `Game.HideSeek.Tests`. All 52 tests should pass.
+- [ ] Window > General > Test Runner > EditMode > `Game.HideSeek.Tests`. All 57 tests should pass.
 
 ## Manual pass (about 5 minutes with quick timers)
 
@@ -577,7 +577,7 @@ Not tested: by a person playing; online; a match inside a player build; GPU time
 
 **Shove.** A Hider's left click on another Hider within the catch range (catchRangeMeters, 2.5 m) shoves them straight away from the clicker. Strength: hiderPushSpeedMetersPerSecond in hideseek_config.json (default 6, allowed 0 to 30; 0 turns it off). The host checks roles (both Hiders, neither caught) and distance (range + 1.5 m lag allowance); the shoved player's own PC moves them. Network protocol version 6 (older builds are refused). Seekers cannot shove or be shoved; the Seeker's click still only catches. Measured: 0.92 m slide for a person, 1.13 m for a bot Hider.
 
-**Bhop stamina.** On the movement settings asset (Assets/Settings/Movement/CS2_Default, Bhop Stamina header): speed gained by air strafing above running speed (250) drains the bar (a full bar = 250 u/s gained); an optional cost per jump (0 by default); when empty, the player is held to walking speed (130 u/s) for 1 s (adjustable), then the bar refills at 0.35/s after 0.75 s without strafing gains. Plain hopping at running speed costs nothing. The bar sits under the crosshair, shows while not full, turns orange below 30% and red while exhausted, and fades 1.2 s after filling. A teleport (new round) refills it.
+**Bhop stamina.** On the movement settings asset (Assets/Settings/Movement/CS2_Default, Bhop Stamina header): speed gained by air strafing above running speed (250) drains the bar (a full bar = 250 u/s gained); an optional cost per jump (0 by default); when empty, the player is held to walking speed (130 u/s) for 1 s (adjustable), then the bar refills at 0.35/s after 0.75 s without strafing gains. (Since 2026-12-24, keeping bhop speed also drains it: see the last section.) Plain hopping at running speed costs nothing. The bar sits under the crosshair, shows while not full, turns orange below 30% and red while exhausted, and fades 1.2 s after filling. A teleport (new round) refills it.
 
 Two-player test (editor host + built friend, Medical Plaza, same PC): 21 of 22 checks passed. Lobby on both sides, names, refusing to close, Start closing both lobbies, friend shoves host 0.92 m away, host shoves friend 0.92 m, nothing beyond 2.5 m, host shoves a bot Hider 1.13 m, the Seeker cannot be shoved, the stamina bar half/empty/red/exhausted for 1 s. The miss was the test reading the refilled bar 0.5 s into its fade (alpha 0.10, fill 1.00). Edit-mode tests 32/32 (4 new: hopping at running speed costs nothing; strafing empties the bar in 2.67 s of perfect strafing, peak 500 u/s, then walking speed for exactly 1 s and a full refill; stamina off never limits; a 6 m/s shove slides 0.92 m and stays on the ground). Console clean.
 
@@ -646,3 +646,23 @@ Tested with real builds on one PC, online through invite codes, with a script pr
 Also fixed: the exception in the host's log when the host quits with friends (checked twice with three friends, once with a friend as Seeker).
 
 Not tested: two different houses; a person playing; a PC that takes very long to open a map.
+
+## Caught players stay visible, and free bhop speed (2026-12-24)
+
+**Caught players.** Each bot and friend body kept a saved list of what to hide. Renaming the character models (0.2.0) emptied that list in all three maps, so caught players stayed on screen. The same error skipped a round after a catch and drew a random Seeker instead of the first caught player. A body now finds its own model, so there is no list to break.
+
+**Bhop.** Holding only jump (or jump and W) kept strafing speed forever while the stamina bar refilled. Now being faster than running speed in the air drains the bar: a full bar lasts 3 s (Stamina Hold Seconds on the movement settings asset). It never refills before the player is back at running speed. Strafing costs what it did before; a tick costs either the gain or the time, whichever is more. Hopping at running speed is still free. A Hider shoved while in the air above running speed also loses a little.
+
+Tested with the same script on the released 0.3.0 and on a build with the fixes, on one PC:
+
+| | 0.3.0 | Fixed |
+|---|---|---|
+| Caught friend, seen by host, Seeker and a late joiner | visible | gone |
+| Caught host, seen by three friends | visible | gone |
+| Caught bot, solo | visible | gone |
+| Next round | round 2 skipped, random Seeker | round 2, first caught seeks, everyone visible |
+| Strafe to 310 u/s, then only jump | 311 u/s for all 6 s, bar refills to full | walking speed after 2.2 s, bar never rises before that |
+
+Released as version 0.4.0. The unzipped release: four-player lobby 41 of 41 checks, catching online 27 of 27, solo 18 of 18, no exceptions in any log. Edit-mode tests 57/57 (5 new: every bot and friend body in each map disappears and comes back; coasting with and without W).
+
+Not tested: a person playing; two houses.

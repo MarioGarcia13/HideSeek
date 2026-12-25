@@ -2,6 +2,7 @@
     "name": "Game.HideSeek.Tests",
     "rootNamespace": "Game.HideSeek.Tests",
     "references": [
+        "Game.HideSeek",
         "Game.HideSeek.Core",
         "Game.HideSeek.Net",
         "Game.Player",

@@ -13,7 +13,6 @@ namespace Game.HideSeek
     {
         [SerializeField] private NavMeshAgent _agent;
         [SerializeField] private Collider[] _colliders = new Collider[0];
-        [SerializeField] private Renderer[] _renderers = new Renderer[0];
 
         private bool _started;
         private bool _caught;
@@ -120,9 +119,6 @@ namespace Game.HideSeek
         // A caught player stays visible for a moment so everyone sees the catch flash.
         private void HideBody() => ShowBody(false);
 
-        private void ShowBody(bool visible)
-        {
-            for (int i = 0; i < _renderers.Length; i++) _renderers[i].enabled = visible;
-        }
+        private void ShowBody(bool visible) => CharacterModel.Show(this, visible);
     }
 }

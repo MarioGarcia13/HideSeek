@@ -71,13 +71,16 @@ namespace Game.Player
         [Tooltip("Speed (units/s) gained by air strafing above the running speed that empties a full bar. " +
                  "Lower = runs out sooner. Only speed above MaxSpeed counts, so ordinary jumps cost nothing.")]
         [SerializeField, Range(25f, 2000f)] private float _staminaStrafeGain = 250f;
+        [Tooltip("Seconds of hopping faster than the running speed that empty a full bar, even without strafing. " +
+                 "Stops the bar refilling while bhop speed is kept.")]
+        [SerializeField, Range(0.5f, 30f)] private float _staminaHoldSeconds = 3f;
         [Tooltip("Share of the bar (0..1) every jump costs. 0 = only strafing speed costs stamina.")]
         [SerializeField, Range(0f, 0.5f)] private float _staminaJumpCost = 0f;
         [Tooltip("Seconds held to walking speed once the bar is empty.")]
         [SerializeField, Range(0f, 5f)] private float _staminaExhaustedSeconds = 1f;
         [Tooltip("Share of the bar refilled per second.")]
         [SerializeField, Range(0.05f, 5f)] private float _staminaRegenPerSecond = 0.35f;
-        [Tooltip("Seconds without strafing gains before the bar starts refilling.")]
+        [Tooltip("Seconds back at running speed or slower before the bar starts refilling.")]
         [SerializeField, Range(0f, 5f)] private float _staminaRegenDelay = 0.75f;
 
         public float TickRate => _tickRate;
@@ -103,6 +106,7 @@ namespace Game.Player
         public float DuckTime => _duckTime;
         public bool StaminaEnabled => _staminaEnabled;
         public float StaminaStrafeGain => _staminaStrafeGain;
+        public float StaminaHoldSeconds => _staminaHoldSeconds;
         public float StaminaJumpCost => _staminaJumpCost;
         public float StaminaExhaustedSeconds => _staminaExhaustedSeconds;
         public float StaminaRegenPerSecond => _staminaRegenPerSecond;

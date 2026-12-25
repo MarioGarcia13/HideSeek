@@ -21,6 +21,7 @@ namespace Game.Player
         private const float LeaveGroundSpeed = 140f;    // Source: moving up faster than this means airborne
         private const int MaxTicksPerFrame = 8;         // stop a slow frame from snowballing
         private const int MaxBumps = 4;                 // Source: surfaces handled per move
+        private const float FreeOverspeed = 1f;         // units/s above running speed that are not bhop speed yet
         private const float LandingReach = 0.02f;       // metres below the feet that count as touching the ground
 
         [SerializeField] private MovementSettings _settings;
@@ -62,7 +63,7 @@ namespace Game.Player
         public bool IsGrounded => _grounded;
         public bool IsCrouched => _ducked;
         public float TickInterval => 1f / _settings.TickRate;
-        /// <summary>Bhop stamina, 0 (empty) to 1 (full). Air strafing above running speed uses it up.</summary>
+        /// <summary>Bhop stamina, 0 (empty) to 1 (full). Being faster than running speed in the air uses it up.</summary>
         public float Stamina => _stamina;
         /// <summary>True while the empty bar holds the player to walking speed.</summary>
         public bool IsExhausted => _exhaustedTimer > 0f;
@@ -228,9 +229,7 @@ namespace Game.Player
             {
                 float speedBefore = HorizontalSpeed;
                 AirAccelerate(wishDirection, wishSpeed, _settings.AirAccelerate, dt);
-                // Strafing speed above running speed costs stamina; an ordinary jump never goes above it.
-                float gained = HorizontalSpeed - Mathf.Max(speedBefore, _settings.MaxSpeed);
-                if (gained > 0f && _settings.StaminaStrafeGain > 0f) SpendStamina(gained / _settings.StaminaStrafeGain);
+                SpendStamina(AirSpeedCost(speedBefore, dt));
                 _velocity.y -= halfGravity;             // Source StartGravity
             }
 
@@ -263,6 +262,16 @@ namespace Game.Player
 
             _jumpBufferTimer -= dt;
             TickStamina(dt);
+        }
+
+        // Speed above running speed costs stamina, whichever is more: gaining it (strafing) or only keeping it by hopping
+        // on. So it can't be coasted on for free and the bar never refills meanwhile. Ordinary jumps never go above it.
+        private float AirSpeedCost(float speedBefore, float dt)
+        {
+            float speed = HorizontalSpeed;
+            if (speed <= _settings.MaxSpeed + FreeOverspeed) return 0f;
+            float gained = Mathf.Max(0f, speed - Mathf.Max(speedBefore, _settings.MaxSpeed));
+            return Mathf.Max(gained / _settings.StaminaStrafeGain, dt / _settings.StaminaHoldSeconds);
         }
 
         private void SpendStamina(float amount)
