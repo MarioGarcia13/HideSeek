@@ -61,6 +61,8 @@ Blender files live here. Only finished exports go into Unity's `Assets` folder, 
 
 Models face Blender's front view (-Y). The script turns them so they face forward in Unity. Lights, camera and floor live in a `_Preview` collection and aren't exported.
 
+**GLB files** (static props and environments made from 2026-12-24 on): Unity reads them through the glTFast package (`com.unity.cloud.gltfast` 6.14.1). Export from Blender with "Selected Objects" on and copy the file in; no import settings are needed. 1 metre stays 1 metre, and Blender's front (-Y) faces forward (+Z) in Unity. Two things the FBX import does that GLB does not: it adds the smoothed normals the toon shader reads from UV7, and it uses the game's toon materials. A GLB arrives with its own PBR material instead.
+
 Don't use Humanoid for these characters. It was tried, and it bent the feet away from the Blender poses.
 
 ## Characters
