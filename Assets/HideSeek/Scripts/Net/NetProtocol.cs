@@ -13,11 +13,12 @@ namespace Game.HideSeek.Net
 
     /// <summary>
     /// Message names and byte layouts shared by host and client. Raise <see cref="Version"/> whenever a layout changes,
-    /// so mismatched builds refuse to connect instead of misreading each other.
+    /// so mismatched builds refuse to connect instead of misreading each other. Releases are told apart by the game
+    /// version as well, see <see cref="VersionProblem"/>.
     /// </summary>
     internal static class NetProtocol
     {
-        public const byte Version = 6;
+        public const byte Version = 7;
         public const int MaxPlayers = 4;
         public const int MaxNameLength = 16;
         public const float PoseInterval = 1f / 30f;
@@ -74,31 +75,90 @@ namespace Game.HideSeek.Net
         /// <summary>Starts a refusal that tells a friend on the wrong map which map to load instead.</summary>
         public const string WrongMapPrefix = "map:";
 
-        // Version, the map the friend has loaded, then the name: [version][map length][map][name]
-        public static byte[] PackJoin(string playerName, string map)
+        // [Version][length][game version][length][map][name]. Keep the first three where they are for good: a host has to
+        // read them from any older or newer copy to say who must update.
+        public static byte[] PackJoin(string playerName, string map, string gameVersion)
         {
-            byte[] name = Encoding.UTF8.GetBytes(playerName);
-            byte[] scene = Encoding.UTF8.GetBytes(map ?? string.Empty);
-            if (scene.Length > 255) scene = new byte[0];
-            var data = new byte[2 + scene.Length + name.Length];
-            data[0] = Version;
-            data[1] = (byte)scene.Length;
-            Buffer.BlockCopy(scene, 0, data, 2, scene.Length);
-            Buffer.BlockCopy(name, 0, data, 2 + scene.Length, name.Length);
-            return data;
+            var data = new List<byte> { Version };
+            AddShort(data, gameVersion);
+            AddShort(data, map);
+            data.AddRange(Encoding.UTF8.GetBytes(playerName));
+            return data.ToArray();
         }
 
+        /// <summary>Only for a request that <see cref="VersionProblem"/> found nothing wrong with.</summary>
         public static bool TryUnpackJoin(byte[] data, out string playerName, out string map)
         {
             playerName = map = null;
-            if (data == null || data.Length < 2 || data[0] != Version) return false;
-            int mapLength = data[1];
-            int nameLength = data.Length - 2 - mapLength;
-            if (nameLength < 0 || nameLength > MaxNameLength * 4) return false;
-            map = Encoding.UTF8.GetString(data, 2, mapLength);
-            playerName = CleanName(Encoding.UTF8.GetString(data, 2 + mapLength, nameLength), "Friend");
+            if (data == null || data.Length == 0 || data[0] != Version) return false;
+            int at = 1;
+            if (!TryReadShort(data, ref at, out _) || !TryReadShort(data, ref at, out string scene)) return false;
+            int nameLength = data.Length - at;
+            if (nameLength > MaxNameLength * 4) return false;
+            map = scene;
+            playerName = CleanName(Encoding.UTF8.GetString(data, at, nameLength), "Friend");
             return true;
         }
+
+        private static void AddShort(List<byte> data, string text)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(text ?? string.Empty);
+            if (bytes.Length > 255) bytes = new byte[0];
+            data.Add((byte)bytes.Length);
+            data.AddRange(bytes);
+        }
+
+        private static bool TryReadShort(byte[] data, ref int at, out string text)
+        {
+            text = null;
+            if (at >= data.Length || at + 1 + data[at] > data.Length) return false;
+            text = Encoding.UTF8.GetString(data, at + 1, data[at]);
+            at += 1 + data[at];
+            return true;
+        }
+
+        // ------------------------------------------------------------ version check
+
+        // Copies before this layout do not send their game version. They are all older than any copy that does.
+        private const byte FirstWithGameVersion = 7;
+
+        // What a host from before game versions answers to any other layout, word for word.
+        private const string OldHostRefusal = "Your game version is different from the host's. Get the host's latest build.";
+
+        /// <summary>
+        /// Null if the friend's copy matches the host's, otherwise the message the friend sees. The host writes it because
+        /// copies that are already out there show whatever the host answers.
+        /// </summary>
+        public static string VersionProblem(byte[] request, string hostVersion)
+        {
+            byte layout = request != null && request.Length > 0 ? request[0] : (byte)0;
+            if (layout < FirstWithGameVersion) return FriendMustUpdate($"The host has version {hostVersion}.");
+
+            int at = 1;
+            bool readable = TryReadShort(request, ref at, out string text);
+            if (readable && layout == Version && text == hostVersion) return null;
+            if (!readable || !System.Version.TryParse(text, out var friend)
+                || !System.Version.TryParse(hostVersion, out var host))
+                return Headline("Your versions don't match") + "You and the host both need the latest version.";
+
+            // Same game version but another layout: two builds made while working on the game.
+            int order = friend.CompareTo(host);
+            if (order == 0) order = layout.CompareTo(Version);
+            if (order < 0) return FriendMustUpdate($"You have {friend}, the host has {host}.");
+            if (order > 0) return HostMustUpdate($"You have {friend}, the host has {host}.");
+            return null;
+        }
+
+        /// <summary>A host from before game versions blames the friend, even when the host is the one who is behind.</summary>
+        public static string CorrectOldRefusal(string reason, string ownVersion)
+            => reason == OldHostRefusal ? HostMustUpdate($"You have version {ownVersion}, the host has an older one.") : reason;
+
+        private static string FriendMustUpdate(string versions)
+            => Headline("You need to update the game") + versions + " Get the latest version.";
+
+        private static string HostMustUpdate(string versions) => Headline("The host needs to update the game") + versions;
+
+        private static string Headline(string text) => "<b><color=#FF7A6B>" + text + "</color></b>\n";
 
         /// <summary>Short, and without the characters TextMeshPro reads as formatting tags.</summary>
         public static string CleanName(string name, string fallback)

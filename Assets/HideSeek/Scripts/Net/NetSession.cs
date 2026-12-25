@@ -25,6 +25,11 @@ namespace Game.HideSeek.Net
 
         public const ushort DefaultPort = 7777;
 
+        private const int MaxFriends = NetProtocol.MaxPlayers - 1;
+        // Relay cuts off anyone beyond its slots before the host can answer. These let the host tell a friend that the
+        // game is full or needs an update, even when every seat is taken.
+        private const int SlotsForRefusals = 4;
+
         [SerializeField] private MatchDirector _director;
         [Tooltip("Inactive bodies for players on other machines, one per possible friend.")]
         [SerializeField] private HideSeekActor[] _remoteBodies = new HideSeekActor[0];
@@ -77,7 +82,7 @@ namespace Game.HideSeek.Net
             try
             {
                 await SignIn();
-                Allocation allocation = await RelayService.Instance.CreateAllocationAsync(NetProtocol.MaxPlayers - 1);
+                Allocation allocation = await RelayService.Instance.CreateAllocationAsync(MaxFriends + SlotsForRefusals);
                 string code = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
                 if (!StillConnecting()) return;
                 CreateNetworkManager(playerName).SetRelayServerData(allocation.ToRelayServerData("dtls"));
@@ -173,7 +178,7 @@ namespace Game.HideSeek.Net
                 NetworkTransport = transport,
                 ConnectionApproval = true,
                 EnableSceneManagement = false,
-                ConnectionData = NetProtocol.PackJoin(playerName, gameObject.scene.name),
+                ConnectionData = NetProtocol.PackJoin(playerName, gameObject.scene.name, Application.version),
             };
             _net.RunInBackground = true;
             go.SetActive(true);
@@ -214,19 +219,24 @@ namespace Game.HideSeek.Net
         {
             response.CreatePlayerObject = false;
             response.Approved = false;
+            string versionProblem = NetProtocol.VersionProblem(request.Payload, Application.version);
             if (request.ClientNetworkId == NetworkManager.ServerClientId)
             {
                 response.Approved = true;
             }
+            else if (versionProblem != null)
+            {
+                response.Reason = versionProblem;       // first of all: another version may not even have the same maps
+            }
             else if (!NetProtocol.TryUnpackJoin(request.Payload, out string playerName, out string map))
             {
-                response.Reason = "Your game version is different from the host's. Get the host's latest build.";
+                response.Reason = "The host could not read the join request. Please try again.";
             }
             else if (map != gameObject.scene.name)
             {
                 response.Reason = NetProtocol.WrongMapPrefix + gameObject.scene.name;   // the friend switches maps and tries again
             }
-            else if (_net.ConnectedClientsIds.Count >= NetProtocol.MaxPlayers)
+            else if (_approvedNames.Count >= MaxFriends)      // approved, not connected: two may ask in one frame
             {
                 response.Reason = "The game is full.";
             }
@@ -262,7 +272,7 @@ namespace Game.HideSeek.Net
 
         private void OnJoinedClientDisconnected(ulong clientId)
         {
-            string reason = _net != null ? _net.DisconnectReason : null;
+            string reason = _net != null ? NetProtocol.CorrectOldRefusal(_net.DisconnectReason, Application.version) : null;
             if (reason != null && reason.StartsWith(NetProtocol.WrongMapPrefix))
             {
                 string map = reason.Substring(NetProtocol.WrongMapPrefix.Length);
@@ -274,8 +284,15 @@ namespace Game.HideSeek.Net
                 }
                 reason = "The host is playing a map this copy doesn't have. Get the host's latest build.";
             }
-            if (string.IsNullOrEmpty(reason))
-                reason = State == SessionState.Joined ? "Lost the connection to the host." : "Could not reach the host.";
+            // Without an answer from the host, Netcode fills in a technical description.
+            if (string.IsNullOrEmpty(reason) || reason.StartsWith("[Disconnect Event]"))
+            {
+                bool closed = _net != null
+                    && _net.NetworkConfig.NetworkTransport.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote;
+                reason = State == SessionState.Joined ? "Lost the connection to the host."
+                    : closed ? "The host closed the connection. Check that you both have the latest version, then try again."
+                    : "Could not reach the host.";
+            }
             Leave(reason);
         }
 

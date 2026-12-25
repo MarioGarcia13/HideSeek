@@ -51,7 +51,7 @@ Up to 4 people can play. **Bots: ON/OFF** can be changed between matches. Someon
 
 **Host on my network** and **Join by IP** skip Unity's servers. They use UDP port 7777, and Windows may ask the host to allow the game through the firewall.
 
-**After changing the game, make a new build and send it again.** Both sides need the same version. If you change what is sent over the network, raise `Version` in `NetProtocol.cs` so old copies are refused with a clear message.
+**After changing the game, make a new build and send it again:** Tools > Hide and Seek > **Build Release (Raises The Version)**, then zip `Builds/HideSeek_Multiplayer` (without the `DoNotShip` folder). Both sides need the same version; the host refuses any other and says who must update. A build made any other way keeps the old number, so raise Version in Player Settings yourself. Playing from the editor counts as the last version built. If you change what is sent over the network, also raise `Version` in `NetProtocol.cs`.
 
 How it works: the host runs the real match (`MatchDirector`), the bots and the doors. Each friend's copy moves its own player, asks the host for catches and doors, and shows what the host reports (`ReplicatedMatch`). The host trusts friends' positions, which is fine for friends but not for public games.
 
@@ -609,3 +609,21 @@ Sections above this one use the old names. `PRP_<Set>.fbx` is now one GLB per pr
 Edit-mode tests 32/32, no compiler warnings. Full Windows build: 0 errors, 2 warnings that come from building on the command line, not signed in to Unity (the project ID and the online services file match the released build). The build starts with a clean log (37 lines) and shows Spiral Park, the characters and the first-person arms correctly.
 
 Not tested: by a person playing; online; frame time (fewer triangles, the same number of objects and materials).
+
+## Version check when joining (2026-12-24)
+
+A friend can only join with exactly the host's game version (Player Settings > Version, now 0.2.0). Otherwise the friend sees, in the multiplayer menu, "You need to update the game" or, when the host is the older one, "The host needs to update the game", with both versions. The host writes the message, so builds released before this one show it too. A new copy joining one of those old hosts corrects the old host's answer, which blamed the friend.
+
+Also fixed: online, the host opened only 3 connections, so with a full lobby Unity Relay cut off the next friend before the host could answer. They saw a raw network message instead of "The game is full" or the update message. The host now opens 4 more connections, used only to answer. Raw network messages are no longer shown at all.
+
+Tested with real builds on one PC, online through join codes:
+- Lobby full, 5 tries each: the released 2026-12-24 build, a 0.1.9 copy and a 0.3.0 copy were refused 15 of 15 times with the right message. A fourth friend with the right version saw "The game is full." Before the fix, 8 of 24 tries lost the message.
+- 0.2.0 joining a host on the released build: refused 8 of 8 times, told the host must update.
+- Same version: joins, also when the friend first loads another map. Friends are told at once when the host quits.
+- After shortening the text, the final build again: 6 of 6 refusals right, same version joins. Edit-mode tests 41/41 (9 new).
+
+The 0.1.9 and 0.3.0 copies were the 0.2.0 build with only its version number changed.
+
+Known, not new: when the host quits with two or more friends in the lobby, its log gets a NullReferenceException from `HostReplicator.Broadcast`. The game is closing and the friends are still told.
+
+Not tested: two different houses; joining by IP address with different versions (same check); a person playing.
